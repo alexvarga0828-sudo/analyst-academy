@@ -1,0 +1,292 @@
+"""Build the Play-mode dataset: data/play_companies.json
+
+For each company we pick a random decision date (2015-2023 by default) and
+save a snapshot of what an investor could have known ON that date:
+
+  * share price on the decision date (as actually quoted, not split-adjusted)
+  * P/E, revenue growth, profit margin, debt-to-equity, free cash flow,
+    trailing 12-month total return
+  * the inputs the DCF panel needs (revenue, FCF, debt, cash, shares) and a
+    few years of revenue / FCF history for default ranges
+
+Every fundamental comes from SEC filings whose FILING date is before the
+decision date. The "reveal" block (next-12-month return, SPY return, actual
+next-year revenue growth) is the only place future data is allowed, and the
+API never sends it until the user has made a call.
+
+Usage:
+    python build_dataset.py                       # random dates, seed 42
+    python build_dataset.py --seed 7 --start 2016-01-01 --end 2022-12-31
+    python build_dataset.py --fixed-date 2022-01-03   # same date for every card
+    python build_dataset.py --validate-only        # re-check an existing file
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import random
+import sys
+from datetime import date, datetime, timedelta, timezone
+
+import pandas as pd
+
+import data
+
+# (ticker, sector, optional CIK override, display name)
+COMPANIES = [
+    ("AAPL", "Information Technology", None, "Apple"),
+    ("MSFT", "Information Technology", None, "Microsoft"),
+    ("NVDA", "Information Technology", None, "NVIDIA"),
+    ("ORCL", "Information Technology", None, "Oracle"),
+    ("ADBE", "Information Technology", None, "Adobe"),
+    ("CSCO", "Information Technology", None, "Cisco Systems"),
+    ("INTC", "Information Technology", None, "Intel"),
+    ("QCOM", "Information Technology", None, "Qualcomm"),
+    ("TXN", "Information Technology", None, "Texas Instruments"),
+    ("IBM", "Information Technology", None, "IBM"),
+    ("GOOGL", "Communication Services", None, "Alphabet"),
+    ("META", "Communication Services", None, "Meta Platforms"),
+    ("NFLX", "Communication Services", None, "Netflix"),
+    ("DIS", "Communication Services", None, "Walt Disney"),
+    ("VZ", "Communication Services", None, "Verizon"),
+    ("CMCSA", "Communication Services", None, "Comcast"),
+    ("AMZN", "Consumer Discretionary", None, "Amazon"),
+    ("HD", "Consumer Discretionary", None, "Home Depot"),
+    ("NKE", "Consumer Discretionary", None, "Nike"),
+    ("MCD", "Consumer Discretionary", None, "McDonald's"),
+    ("SBUX", "Consumer Discretionary", None, "Starbucks"),
+    ("LOW", "Consumer Discretionary", None, "Lowe's"),
+    ("WMT", "Consumer Staples", None, "Walmart"),
+    ("PG", "Consumer Staples", None, "Procter & Gamble"),
+    ("KO", "Consumer Staples", None, "Coca-Cola"),
+    ("PEP", "Consumer Staples", None, "PepsiCo"),
+    ("COST", "Consumer Staples", None, "Costco"),
+    ("TGT", "Consumer Staples", None, "Target"),
+    ("JNJ", "Health Care", None, "Johnson & Johnson"),
+    ("PFE", "Health Care", None, "Pfizer"),
+    ("MRK", "Health Care", None, "Merck"),
+    ("UNH", "Health Care", None, "UnitedHealth Group"),
+    ("ABT", "Health Care", None, "Abbott Laboratories"),
+    ("AMGN", "Health Care", None, "Amgen"),
+    ("CAT", "Industrials", None, "Caterpillar"),
+    ("HON", "Industrials", None, "Honeywell"),
+    ("UPS", "Industrials", None, "UPS"),
+    ("BA", "Industrials", None, "Boeing"),
+    ("DE", "Industrials", None, "Deere & Company"),
+    ("MMM", "Industrials", None, "3M"),
+    ("XOM", "Energy", 34088, "Exxon Mobil"),   # historical CIK
+    ("CVX", "Energy", None, "Chevron"),
+    ("V", "Financials", None, "Visa"),
+    ("MA", "Financials", None, "Mastercard"),
+    ("NEE", "Utilities", None, "NextEra Energy"),
+    ("DUK", "Utilities", None, "Duke Energy"),
+    ("SHW", "Materials", None, "Sherwin-Williams"),
+    ("APD", "Materials", None, "Air Products"),
+]
+
+MAX_STALENESS_DAYS = 480  # latest annual report must be newer than this
+
+
+def _d(s) -> date:
+    return data._to_date(s)
+
+
+def trading_day_on_or_after(index: pd.DatetimeIndex, d: date) -> date:
+    after = index[index >= pd.Timestamp(d)]
+    return after[0].date()
+
+
+def build_card(card_id, ticker, sector, cik, name, decision: date, spy: pd.DataFrame,
+               prices: pd.DataFrame) -> dict:
+    """Snapshot + reveal for one company on one decision date."""
+    fund = data.sec_fundamentals(ticker, before=decision, cik=cik, name=name)
+    f = fund["fields"]
+
+    rev_date = _d(f["revenue"]["date"])
+    if (decision - rev_date).days > MAX_STALENESS_DAYS:
+        raise LookupError(f"latest annual report ({rev_date}) is stale for {decision}")
+    for k in ("revenue", "fcf", "shares"):
+        if f[k]["value"] is None:
+            raise LookupError(f"missing {k} before {decision}")
+
+    # ---- price on the decision date (raw quote, so it matches the share
+    #      count and EPS that were reported at the time) ----
+    pd_date, row = data.price_on_or_before(prices, decision)
+    if row is None or pd_date != decision:
+        raise LookupError(f"no price on {decision}")
+    price = float(row["raw_close"])
+    f["price"] = data.field(price, date=pd_date, source=data.YF_SOURCE,
+                            detail="Closing price on the decision date (unadjusted for later splits)")
+
+    eps = f["eps_diluted"]["value"]
+    f["pe"] = data._derived(price / eps if eps and eps > 0 else None, [f["price"], f["eps_diluted"]],
+                            "Price / diluted EPS of the latest fiscal year"
+                            + (" (n/m: EPS <= 0)" if eps is not None and eps <= 0 else ""))
+
+    start_12m = decision - timedelta(days=365)
+    tr = data.total_return(prices, start_12m, decision)
+    f["trailing_12m_return"] = data.field(
+        tr, date=decision, source=data.YF_SOURCE,
+        detail=f"Total return (dividends reinvested), {start_12m} to {decision}")
+
+    # ---- reveal (future data, never shown before the user's call) ----
+    end = decision + timedelta(days=365)
+    end_date, _ = data.price_on_or_before(prices, end)
+    stock_ret = data.total_return(prices, decision, end)
+    spy_ret = data.total_return(spy, decision, end)
+    if stock_ret is None or spy_ret is None:
+        raise LookupError("no forward price data")
+
+    full = data.annual_series(data.sec_company_facts(fund["cik"]), data.REVENUE_TAGS,
+                              before=None, combine="max")
+    last_end = f["revenue"]["date"]
+    nxt = next(((k, v) for k, v in full.items()
+                if _d(k) > _d(last_end) + timedelta(days=300)), None)
+    base = full.get(last_end, {}).get("val") or f["revenue"]["value"]
+    if nxt:
+        next_growth = data.field(nxt[1]["val"] / base - 1, date=nxt[0], filed=nxt[1]["filed"],
+                                 source=data.SEC_SOURCE,
+                                 detail=f"Fiscal year ending {nxt[0]} vs {last_end}",
+                                 url=data.filing_url(fund["cik"], nxt[1].get("accn")))
+    else:
+        next_growth = data.field(None, source=data.SEC_SOURCE, detail="Not available")
+
+    snapshot_keys = ["price", "pe", "revenue_growth", "profit_margin", "debt_to_equity", "fcf",
+                     "trailing_12m_return", "revenue", "revenue_prev", "net_income",
+                     "operating_cash_flow", "capex", "eps_diluted", "shares", "total_debt",
+                     "cash", "equity"]
+    return {
+        "id": card_id,
+        "ticker": ticker,
+        "name": name,
+        "sec_name": fund["name"],
+        "sector": sector,
+        "cik": fund["cik"],
+        "decision_date": decision.isoformat(),
+        "snapshot": {
+            "fields": {k: f[k] for k in snapshot_keys},
+            "history": fund["history"],
+            "growth_history": fund["growth_history"],
+            "margin_history": fund["margin_history"],
+        },
+        "reveal": {
+            "start_date": decision.isoformat(),
+            "end_date": end_date.isoformat(),
+            "stock_return_12m": stock_ret,
+            "spy_return_12m": spy_ret,
+            "excess_return": stock_ret - spy_ret,
+            "next_year_revenue_growth": next_growth,
+        },
+    }
+
+
+# --------------------------------------------------------------------------
+# No-look-ahead validation
+# --------------------------------------------------------------------------
+def validate(dataset: dict) -> list:
+    """Every snapshot value must be dated on or before the decision date, and
+    every filing it came from must have been filed BEFORE the decision date."""
+    violations = []
+    for c in dataset["companies"]:
+        d = _d(c["decision_date"])
+        label = f"#{c['id']} {c['ticker']} ({c['decision_date']})"
+        for k, fl in c["snapshot"]["fields"].items():
+            if fl.get("value") is None:
+                continue
+            if not fl.get("date"):
+                violations.append(f"{label}: {k} has no date")
+            elif _d(fl["date"]) > d:
+                violations.append(f"{label}: {k} dated {fl['date']} is AFTER the decision date")
+            if fl.get("filed") and _d(fl["filed"]) >= d:
+                violations.append(f"{label}: {k} filed {fl['filed']} is not before the decision date")
+        for h in c["snapshot"]["history"]:
+            if _d(h["end"]) > d or _d(h["filed"]) >= d:
+                violations.append(f"{label}: history year {h['end']} (filed {h['filed']}) "
+                                  "is not before the decision date")
+    return violations
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--start", default="2015-01-01", help="earliest decision date")
+    ap.add_argument("--end", default="2023-12-31", help="latest decision date")
+    ap.add_argument("--seed", type=int, default=42, help="random seed for decision dates")
+    ap.add_argument("--fixed-date", default=None, help="use this one decision date for every card")
+    ap.add_argument("--out", default=str(data.PLAY_PATH))
+    ap.add_argument("--validate-only", action="store_true")
+    args = ap.parse_args(argv)
+
+    if args.validate_only:
+        ds = json.loads(open(args.out).read())
+        return report(validate(ds), len(ds["companies"]))
+
+    rng = random.Random(args.seed)
+    start, end = _d(args.start), _d(args.end)
+    print("Downloading SPY prices ...")
+    spy = data.price_history("SPY", start=str(start - timedelta(days=400)),
+                             end=str(end + timedelta(days=380)))
+    cards, failures = [], []
+    for ticker, sector, cik, name in COMPANIES:
+        try:
+            prices = data.price_history(ticker, start=str(start - timedelta(days=400)),
+                                        end=str(end + timedelta(days=380)))
+        except Exception as e:
+            failures.append((ticker, f"prices: {e}"))
+            continue
+        card, last_err = None, None
+        for attempt in range(6):
+            if args.fixed_date:
+                raw = _d(args.fixed_date)
+            else:
+                raw = start + timedelta(days=rng.randrange((end - start).days + 1))
+            decision = trading_day_on_or_after(spy.index, raw)
+            try:
+                card = build_card(len(cards) + 1, ticker, sector, cik, name, decision, spy, prices)
+                break
+            except Exception as e:
+                last_err = e
+                if args.fixed_date:
+                    break
+        if card:
+            cards.append(card)
+            r = card["reveal"]
+            print(f"  #{card['id']:>2} {ticker:<6} {card['decision_date']}  "
+                  f"stock {r['stock_return_12m']:+.1%}  SPY {r['spy_return_12m']:+.1%}")
+        else:
+            failures.append((ticker, str(last_err)))
+            print(f"  skip {ticker}: {last_err}")
+
+    dataset = {
+        "meta": {
+            "built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "decision_date_range": [str(start), str(end)] if not args.fixed_date else [args.fixed_date] * 2,
+            "seed": args.seed,
+            "count": len(cards),
+            "sources": {"fundamentals": data.SEC_SOURCE, "prices": data.YF_SOURCE},
+            "rules": "Snapshot values come from filings filed before the decision date. "
+                     "The 'reveal' block is future data and is only served after a call.",
+            "skipped": [{"ticker": t, "reason": r} for t, r in failures],
+        },
+        "companies": cards,
+    }
+    data.DATA_DIR.mkdir(exist_ok=True)
+    with open(args.out, "w") as fh:
+        json.dump(dataset, fh, indent=1)
+    print(f"\nWrote {len(cards)} companies to {args.out} ({len(failures)} skipped)")
+    return report(validate(dataset), len(cards))
+
+
+def report(violations, n) -> int:
+    print("\nNo-look-ahead check:")
+    if violations:
+        for v in violations:
+            print("  VIOLATION:", v)
+        print(f"  {len(violations)} violation(s) found.")
+        return 1
+    print(f"  OK - all snapshot fields for {n} companies are dated on or before their "
+          "decision date and come from filings made before it.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
