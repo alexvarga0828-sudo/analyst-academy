@@ -19,7 +19,10 @@ async function request(path, options = {}) {
   return body;
 }
 
-export const api = {
+import { staticApi } from "./static/staticApi.js";
+
+const serverApi = {
+  isStatic: false,
   learn: (ticker) => request(`/api/learn/${encodeURIComponent(ticker)}`),
   simulate: (payload) => request("/api/simulate", { method: "POST", body: JSON.stringify(payload) }),
   deck: (blind, size = 10) => request(`/api/play/deck?size=${size}&blind=${blind}`),
@@ -27,3 +30,6 @@ export const api = {
   datacheckList: () => request("/api/datacheck/play"),
   datacheckCard: (id) => request(`/api/datacheck/play/${id}`),
 };
+
+// VITE_STATIC=1 builds a no-server version (engine + data run in the browser).
+export const api = import.meta.env.VITE_STATIC ? staticApi : serverApi;

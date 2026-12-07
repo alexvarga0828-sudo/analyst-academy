@@ -58,7 +58,6 @@ export default function PlayPage() {
 
   const toggleBlind = () => {
     const v = !blind;
-    if (phase === "playing" && results.length > 0 && !window.confirm("Changing blind mode starts a new game. Continue?")) return;
     setBlind(v);
     saveBlind(v);
     if (phase === "playing") start(v);
@@ -142,7 +141,7 @@ export default function PlayPage() {
       <span className="toggle-track" />
       <span>
         <b>Blind mode</b>
-        <span className="tiny muted block">Hide name & ticker until the reveal</span>
+        <span className="tiny muted block">Hide name & ticker until the reveal{phase === "playing" ? " (starts a new game)" : ""}</span>
       </span>
     </label>
   );

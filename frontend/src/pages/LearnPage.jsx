@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { api } from "../api.js";
 import DcfPanel from "../components/DcfPanel.jsx";
 
@@ -9,6 +9,11 @@ export default function LearnPage() {
   const [pkg, setPkg] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [info, setInfo] = useState(null); // web version: which tickers are bundled
+
+  useEffect(() => {
+    if (api.isStatic) api.learnInfo().then(setInfo).catch(() => {});
+  }, []);
 
   const load = async (t) => {
     const sym = (t ?? ticker).trim().toUpperCase();
@@ -53,7 +58,13 @@ export default function LearnPage() {
           autoCapitalize="characters"
           autoComplete="off"
           spellCheck="false"
+          list={info ? "bundled-tickers" : undefined}
         />
+        {info && (
+          <datalist id="bundled-tickers">
+            {info.tickers.map((t) => <option key={t} value={t} />)}
+          </datalist>
+        )}
         <button className="btn btn-primary" disabled={loading || !ticker.trim()}>
           {loading ? "Loading…" : "Load company"}
         </button>
@@ -66,6 +77,13 @@ export default function LearnPage() {
           </button>
         ))}
       </div>
+
+      {info && (
+        <p className="small muted">
+          Web version: data for {info.tickers.length} large companies was pulled on {info.pulledAt} ({info.tickers.join(", ")}).
+          Any other ticker opens with blank numbers for you to fill in from its 10-K.
+        </p>
+      )}
 
       {loading && <div className="loading">Pulling the latest annual report and price…</div>}
       {error && <div className="alert alert-error">{error}</div>}

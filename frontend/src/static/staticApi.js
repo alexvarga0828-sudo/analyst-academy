@@ -1,0 +1,174 @@
+// Static (no-server) implementation of the same API the FastAPI backend serves.
+// Mirrors backend/main.py: deck building, date stripping, reveal and scoring.
+import { defaultRanges, monteCarlo } from "./engine.js";
+
+const FRONT_METRICS = ["price", "pe", "revenue_growth", "profit_margin", "debt_to_equity", "fcf", "trailing_12m_return"];
+const SEC_SOURCE = "SEC EDGAR XBRL (company facts)";
+const YF_SOURCE = "Yahoo Finance (yfinance)";
+const BEAT = 0.05;
+
+let playP = null;
+let learnP = null;
+
+async function getJson(path, label) {
+  const res = await fetch(path);
+  if (!res.ok) throw new Error(`Couldn't load the ${label} data (${res.status}).`);
+  return res.json();
+}
+const play = () => (playP ??= getJson("./data/play.json", "game"));
+const learn = () => (learnP ??= getJson("./data/learn.json", "company"));
+
+async function card(id) {
+  const c = (await play()).companies.find((x) => x.id === Number(id));
+  if (!c) throw new Error(`No card ${id}`);
+  return c;
+}
+
+function stripDates(fl) {
+  let src = fl.source;
+  if (src === SEC_SOURCE) src = "SEC 10-K / 10-Q filed before the decision date";
+  else if (src === YF_SOURCE) src = "Yahoo Finance price on the decision date";
+  const detail = fl.source === YF_SOURCE ? (fl.detail || "").split(",")[0] : fl.detail;
+  return { value: fl.value, date: null, filed: null, source: src, detail, url: null };
+}
+
+function packageForDcf(ticker, name, fields, history, growthHist, marginHist, notes = []) {
+  const td = fields.total_debt || {};
+  const cash = fields.cash || {};
+  const nd = td.value != null || cash.value != null ? (td.value || 0) - (cash.value || 0) : null;
+  fields.net_debt = { value: nd, date: null, filed: null, source: "Calculated", detail: "Total debt - cash", url: null };
+  const required = ["revenue", "fcf", "total_debt", "cash", "shares", "price"];
+  return {
+    ticker,
+    name,
+    fields,
+    history,
+    growth_history: growthHist,
+    margin_history: marginHist,
+    defaults: defaultRanges(growthHist, marginHist),
+    missing: required.filter((k) => fields[k]?.value == null),
+    notes,
+  };
+}
+
+function playPackage(c, blind) {
+  const snap = c.snapshot;
+  const fields = Object.fromEntries(
+    ["revenue", "fcf", "total_debt", "cash", "shares", "price"].map((k) => [k, stripDates(snap.fields[k])])
+  );
+  const n = snap.history.length;
+  const history = snap.history.map((h, i) => ({
+    end: i < n - 1 ? `FY-${n - 1 - i}` : "Latest FY",
+    revenue: h.revenue,
+    fcf: h.fcf,
+  }));
+  return packageForDcf(blind ? "" : c.ticker, blind ? "Mystery Company" : c.name, fields, history,
+    snap.growth_history, snap.margin_history);
+}
+
+function shuffle(a) {
+  const x = [...a];
+  for (let i = x.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [x[i], x[j]] = [x[j], x[i]];
+  }
+  return x;
+}
+
+const correctCall = (ex) => (ex > BEAT ? "buy" : ex < -BEAT ? "sell" : "hold");
+const score = (right, conf) => {
+  const c = conf ?? 50;
+  return right ? Math.round((10 * c) / 50 * 10) / 10 : Math.round((-10 * (c - 50)) / 50 * 10) / 10;
+};
+
+function growthSentence(a, actual) {
+  if (!a) return null;
+  if (actual == null) return "Actual next-year revenue wasn't available to compare with your growth range.";
+  const p = (x) => `${(x * 100).toFixed(1)}%`;
+  const rng = `${p(a.low)} to ${p(a.high)} range (most likely ${p(a.mode)})`;
+  if (actual > a.high)
+    return `Revenue actually grew ${p(actual)} the next year, ${((actual - a.high) * 100).toFixed(1)} points above the top of your ${rng}, so you were too cautious about growth.`;
+  if (actual < a.low)
+    return `Revenue actually grew ${p(actual)} the next year, ${((a.low - actual) * 100).toFixed(1)} points below the bottom of your ${rng}, so you were too optimistic about growth.`;
+  return `Revenue actually grew ${p(actual)} the next year, inside your ${rng}, so your growth assumption held up (for year one, at least).`;
+}
+
+export const staticApi = {
+  isStatic: true,
+
+  async learnInfo() {
+    const d = await learn();
+    return { pulledAt: d.pulled_at, tickers: Object.keys(d.companies).sort() };
+  },
+
+  async learn(ticker) {
+    const t = ticker.trim().toUpperCase().replace(".", "-");
+    const d = await learn();
+    const pkg = d.companies[t];
+    if (pkg) return JSON.parse(JSON.stringify(pkg));
+    // Not in the bundled set: hand back an empty package so the user can type the numbers in.
+    const fields = Object.fromEntries(
+      ["revenue", "fcf", "total_debt", "cash", "shares", "price"].map((k) => [
+        k,
+        { value: null, date: null, filed: null, source: "this web version's data", detail: null, url: null },
+      ])
+    );
+    return packageForDcf(t, t, fields, [], [], [], [
+      `${t} isn't in this web version's bundled data, so enter its numbers yourself (from its latest 10-K and today's price). The full app looks up any ticker live.`,
+    ]);
+  },
+
+  async simulate(payload) {
+    return monteCarlo(payload);
+  },
+
+  async deck(blind, size = 10) {
+    const companies = (await play()).companies;
+    const cards = shuffle(companies).slice(0, size).map((c, i) => ({
+      id: c.id,
+      round: i + 1,
+      sector: c.sector,
+      name: blind ? null : c.name,
+      ticker: blind ? null : c.ticker,
+      metrics: Object.fromEntries(FRONT_METRICS.map((k) => [k, c.snapshot.fields[k].value])),
+      metric_notes: { pe: c.snapshot.fields.pe.detail, debt_to_equity: c.snapshot.fields.debt_to_equity.detail },
+      dcf: playPackage(c, blind),
+    }));
+    return { cards, total_available: companies.length };
+  },
+
+  async reveal(id, call) {
+    const c = await card(id);
+    const r = c.reveal;
+    const right = correctCall(r.excess_return);
+    const isRight = call.call === right;
+    const actual = r.next_year_revenue_growth.value;
+    return {
+      id: c.id,
+      name: c.name,
+      ticker: c.ticker,
+      sector: c.sector,
+      decision_date: c.decision_date,
+      end_date: r.end_date,
+      stock_return: r.stock_return_12m,
+      spy_return: r.spy_return_12m,
+      excess_return: r.excess_return,
+      your_call: call.call,
+      correct_call: right,
+      is_right: isRight,
+      points: score(isRight, call.confidence),
+      confidence: call.confidence,
+      analyzed: !!call.analyzed,
+      actual_next_year_growth: actual,
+      growth_sentence: call.analyzed ? growthSentence(call.assumed_growth, actual) : null,
+    };
+  },
+
+  async datacheckList() {
+    return (await play()).companies.map((c) => ({ id: c.id, ticker: c.ticker, name: c.name, sector: c.sector }));
+  },
+
+  async datacheckCard(id) {
+    return card(id);
+  },
+};
