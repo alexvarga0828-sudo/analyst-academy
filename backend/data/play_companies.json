@@ -21308,6 +21308,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2012-12-29 vs 2011-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/2488/000119312515054362/0001193125-15-054362-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.0,
+     "momentum_call": "sell",
+     "stock_trailing_12m": -0.19052988489570166,
+     "spy_trailing_12m": 0.04692353819809436
     }
    },
    "expansion_card": true
@@ -21771,6 +21778,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2021-10-31 vs 2020-11-01",
      "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016823000096/0001730168-23-000096-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 0.9985,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.4152039455988028,
+     "spy_trailing_12m": 0.16521562702703219
     }
    },
    "expansion_card": true
@@ -22245,6 +22259,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2015-01-31 vs 2014-01-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1108524/000110852416000053/0001108524-16-000053-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 0.8282,
+     "momentum_call": "sell",
+     "stock_trailing_12m": 0.1414826363157382,
+     "spy_trailing_12m": 0.1738724369211182
     }
    },
    "expansion_card": true
@@ -22717,6 +22738,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2022-08-31 vs 2021-08-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1467373/000146737324000278/0001467373-24-000278-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.0343,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.2857666718372851,
+     "spy_trailing_12m": 0.14235965645489568
     }
    },
    "expansion_card": true
@@ -23189,6 +23217,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2024-07-31 vs 2023-07-31",
      "url": "https://www.sec.gov/Archives/edgar/data/896878/000089687826000037/0000896878-26-000037-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.0036,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.5920008194589994,
+     "spy_trailing_12m": 0.29592892172452534
     }
    },
    "expansion_card": true
@@ -23636,6 +23671,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2018-12-31 vs 2017-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/732717/000073271721000012/0000732717-21-000012-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 1.0,
+     "momentum_call": "sell",
+     "stock_trailing_12m": -0.10389903484410046,
+     "spy_trailing_12m": 0.1354724194132757
     }
    },
    "expansion_card": true
@@ -24109,6 +24151,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2022-12-31 vs 2021-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1283699/000128369925000012/0001283699-25-000012-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.0,
+     "momentum_call": "sell",
+     "stock_trailing_12m": 0.027086157033500147,
+     "spy_trailing_12m": 0.1512997255865418
     }
    },
    "expansion_card": true
@@ -24565,6 +24614,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2024-12-31 vs 2023-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1091667/000109166726000017/0001091667-26-000017-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 0.8633,
+     "momentum_call": "sell",
+     "stock_trailing_12m": -0.26146861373624575,
+     "spy_trailing_12m": 0.3724715749962342
     }
    },
    "expansion_card": true
@@ -25011,6 +25067,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2025-03-31 vs 2024-03-31",
      "url": "https://www.sec.gov/Archives/edgar/data/946581/000162828026037434/0001628280-26-037434-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.1468,
+     "momentum_call": "sell",
+     "stock_trailing_12m": 0.10564078800588161,
+     "spy_trailing_12m": 0.23531022277254388
     }
    },
    "expansion_card": true
@@ -25470,6 +25533,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2020-12-31 vs 2019-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/29989/000002998923000005/0000029989-23-000005-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 1.0,
+     "momentum_call": "sell",
+     "stock_trailing_12m": -0.19884639148536387,
+     "spy_trailing_12m": 0.17851284229293607
     }
    },
    "expansion_card": true
@@ -26283,6 +26353,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2021-12-31 vs 2020-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1335258/000133525824000017/0001335258-24-000017-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.0,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.7791772296841744,
+     "spy_trailing_12m": 0.34997356232778754
     }
    },
    "expansion_card": true
@@ -26728,6 +26805,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2014-12-31 vs 2013-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/891103/000089110317000003/0000891103-17-000003-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 0.9975,
+     "momentum_call": "sell",
+     "stock_trailing_12m": -0.04227006737114991,
+     "spy_trailing_12m": 0.16408846995051896
     }
    },
    "expansion_card": true
@@ -27187,6 +27271,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2014-02-01 vs 2013-02-02",
      "url": "https://www.sec.gov/Archives/edgar/data/109198/000119312515114276/0001193125-15-114276-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 0.8908,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.41536787026835564,
+     "spy_trailing_12m": 0.24989992045713771
     }
    },
    "expansion_card": true
@@ -27623,6 +27714,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2012-12-31 vs 2011-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1075531/000107553115000007/0001075531-15-000007-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 0.9916,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.35929184497121236,
+     "spy_trailing_12m": 0.0548092551058148
     }
    },
    "expansion_card": true
@@ -28068,6 +28166,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2014-02-01 vs 2013-02-02",
      "url": "https://www.sec.gov/Archives/edgar/data/745732/000074573216000037/0000745732-16-000037-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 0.9982,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.3008935051065178,
+     "spy_trailing_12m": 0.2349439326837799
     }
    },
    "expansion_card": true
@@ -28541,6 +28646,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2016-12-31 vs 2015-12-26",
      "url": "https://www.sec.gov/Archives/edgar/data/1041061/000104106119000010/0001041061-19-000010-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 0.6427,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.33704527757807035,
+     "spy_trailing_12m": 0.24517389728933514
     }
    },
    "expansion_card": true
@@ -29006,6 +29118,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2022-12-31 vs 2021-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1058090/000105809025000014/0001058090-25-000014-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.0,
+     "momentum_call": "sell",
+     "stock_trailing_12m": -0.2084880818782866,
+     "spy_trailing_12m": -0.18789017666514718
     }
    },
    "expansion_card": true
@@ -29479,6 +29598,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2015-12-31 vs 2014-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/898173/000089817318000077/0000898173-18-000077-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.3614,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.6863008693822508,
+     "spy_trailing_12m": 0.002062486894288451
     }
    },
    "expansion_card": true
@@ -29951,6 +30077,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2024-08-31 vs 2023-08-26",
      "url": "https://www.sec.gov/Archives/edgar/data/866787/000110465926118791/0001104659-26-118791-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 0.9858,
+     "momentum_call": "sell",
+     "stock_trailing_12m": 0.07271313140815816,
+     "spy_trailing_12m": 0.19320247784442746
     }
    },
    "expansion_card": true
@@ -30407,6 +30540,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2016-12-31 vs 2015-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1048286/000162828019002337/0001628280-19-002337-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.2315,
+     "momentum_call": "sell",
+     "stock_trailing_12m": -0.1852934054286507,
+     "spy_trailing_12m": -0.05889311091263394
     }
    },
    "expansion_card": true
@@ -30877,6 +31017,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2017-12-31 vs 2016-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/21665/000002166518000006/0000021665-18-000006-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.0085,
+     "momentum_call": "sell",
+     "stock_trailing_12m": 0.07105084138173079,
+     "spy_trailing_12m": 0.2221087709349483
     }
    },
    "expansion_card": true
@@ -31350,6 +31497,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2013-12-31 vs 2012-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/55785/000005578516000138/0000055785-16-000138-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 0.9718,
+     "momentum_call": "sell",
+     "stock_trailing_12m": 0.2219673822348398,
+     "spy_trailing_12m": 0.28923629591757116
     }
    },
    "expansion_card": true
@@ -31824,6 +31978,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2025-05-25 vs 2024-05-26",
      "url": "https://www.sec.gov/Archives/edgar/data/40704/000162828026046466/0001628280-26-046466-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 0.9999,
+     "momentum_call": "sell",
+     "stock_trailing_12m": 0.04290017242199751,
+     "spy_trailing_12m": 0.3317185842310777
     }
    },
    "expansion_card": true
@@ -32296,6 +32457,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2016-12-31 vs 2015-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1103982/000110398219000005/0001103982-19-000005-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.2751,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.14531856003543342,
+     "spy_trailing_12m": 0.029033481701059793
     }
    },
    "expansion_card": true
@@ -32771,6 +32939,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2020-12-31 vs 2019-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/764180/000076418023000020/0000764180-23-000020-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 0.9951,
+     "momentum_call": "sell",
+     "stock_trailing_12m": 0.0507174729966926,
+     "spy_trailing_12m": 0.20385970166456668
     }
    },
    "expansion_card": true
@@ -33232,6 +33407,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2012-12-31 vs 2011-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1413329/000141332915000016/0001413329-15-000016-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 0.9975,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.22970646267923978,
+     "spy_trailing_12m": 0.16139849415715468
     }
    },
    "expansion_card": true
@@ -33704,6 +33886,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2026-01-31 vs 2025-02-01",
      "url": "https://www.sec.gov/Archives/edgar/data/56873/000110465926037723/0001104659-26-037723-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 0.6108,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.23031807926722747,
+     "spy_trailing_12m": 0.19062231548239184
     }
    },
    "expansion_card": true
@@ -34177,6 +34366,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2016-07-02 vs 2015-06-27",
      "url": "https://www.sec.gov/Archives/edgar/data/96021/000009602118000126/0000096021-18-000126-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 0.6319,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.04956339843954827,
+     "spy_trailing_12m": 0.010368486873318705
     }
    },
    "expansion_card": true
@@ -34633,6 +34829,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2017-12-31 vs 2016-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1551152/000155115220000007/0001551152-20-000007-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 0.617,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.17883837358977384,
+     "spy_trailing_12m": 0.14842327419828183
     }
    },
    "expansion_card": true
@@ -35109,6 +35312,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2025-12-31 vs 2024-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/14272/000001427226000004/0000014272-26-000004-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 1.0,
+     "momentum_call": "sell",
+     "stock_trailing_12m": -0.038373124137334846,
+     "spy_trailing_12m": 0.18012772984169856
     }
    },
    "expansion_card": true
@@ -35567,6 +35777,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2014-12-31 vs 2013-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/97745/000009774517000007/0000097745-17-000007-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.1721,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.36065003503538184,
+     "spy_trailing_12m": 0.2017946520610554
     }
    },
    "expansion_card": true
@@ -36040,6 +36257,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2021-12-31 vs 2020-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/313616/000031361624000052/0000313616-24-000052-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.2086,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.5581228432692715,
+     "spy_trailing_12m": 0.3533355660113209
     }
    },
    "expansion_card": true
@@ -36482,6 +36706,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2013-12-31 vs 2012-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/64803/000006480316000074/0000064803-16-000074-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 0.6441,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.2982351621143542,
+     "spy_trailing_12m": 0.21103687684416794
     }
    },
    "expansion_card": true
@@ -36955,6 +37186,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2022-12-31 vs 2021-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/882095/000088209525000006/0000882095-25-000006-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 1.0,
+     "momentum_call": "sell",
+     "stock_trailing_12m": -0.07044239427068855,
+     "spy_trailing_12m": -0.05443192605697078
     }
    },
    "expansion_card": true
@@ -37381,6 +37619,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2012-12-31 vs 2011-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1035267/000103526715000014/0001035267-15-000014-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "hold",
+     "dcf_prob_undervalued": 0.4875,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.49286747298270983,
+     "spy_trailing_12m": 0.06784511263930204
     }
    },
    "expansion_card": true
@@ -37854,6 +38099,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2020-12-31 vs 2019-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/310764/000031076423000017/0000310764-23-000017-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "hold",
+     "dcf_prob_undervalued": 0.4152,
+     "momentum_call": "sell",
+     "stock_trailing_12m": -0.09927067934210854,
+     "spy_trailing_12m": 0.1769971079850412
     }
    },
    "expansion_card": true
@@ -38326,6 +38578,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2014-12-31 vs 2013-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/40533/000004053317000006/0000040533-17-000006-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 0.9731,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.6531261380401534,
+     "spy_trailing_12m": 0.23568777555653297
     }
    },
    "expansion_card": true
@@ -38798,6 +39057,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2017-12-31 vs 2016-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/936468/000093646818000013/0000936468-18-000013-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.3638,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.30735829908073864,
+     "spy_trailing_12m": 0.22576473243304673
     }
    },
    "expansion_card": true
@@ -39271,6 +39537,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2021-12-31 vs 2020-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/101829/000010182924000008/0000101829-24-000008-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.1388,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.4134919727340023,
+     "spy_trailing_12m": 0.3301513086987158
     }
    },
    "expansion_card": true
@@ -39744,6 +40017,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2020-12-31 vs 2019-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1133421/000113342123000006/0001133421-23-000006-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 0.9966,
+     "momentum_call": "sell",
+     "stock_trailing_12m": -0.08761842927812558,
+     "spy_trailing_12m": 0.14705940899433845
     }
    },
    "expansion_card": true
@@ -40214,6 +40494,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2015-12-31 vs 2014-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/100885/000010088518000048/0000100885-18-000048-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "hold",
+     "dcf_prob_undervalued": 0.4818,
+     "momentum_call": "sell",
+     "stock_trailing_12m": -0.08735915197652633,
+     "spy_trailing_12m": 0.052661792756928394
     }
    },
    "expansion_card": true
@@ -40684,6 +40971,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2021-12-31 vs 2020-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/277948/000027794824000010/0000277948-24-000010-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.3851,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.14162205789777027,
+     "spy_trailing_12m": 0.1330277600487504
     }
    },
    "expansion_card": true
@@ -41145,6 +41439,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2013-05-31 vs 2012-05-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1048911/000119312515252494/0001193125-15-252494-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.0015,
+     "momentum_call": "sell",
+     "stock_trailing_12m": 0.1023715615186136,
+     "spy_trailing_12m": 0.11503813444317301
     }
    },
    "expansion_card": true
@@ -41615,6 +41916,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2017-09-30 vs 2016-09-30",
      "url": "https://www.sec.gov/Archives/edgar/data/32604/000003260419000048/0000032604-19-000048-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.0033,
+     "momentum_call": "sell",
+     "stock_trailing_12m": 0.10925572719308918,
+     "spy_trailing_12m": 0.15998255193547362
     }
    },
    "expansion_card": true
@@ -42074,6 +42382,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2018-12-31 vs 2017-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1163165/000156276221000027/0001562762-21-000027-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.0003,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.6327268160590245,
+     "spy_trailing_12m": 0.15215959392235723
     }
    },
    "expansion_card": true
@@ -42530,6 +42845,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2019-12-31 vs 2018-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/87347/000156459022002421/0001564590-22-002421-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "hold",
+     "dcf_prob_undervalued": 0.4919,
+     "momentum_call": "sell",
+     "stock_trailing_12m": 0.20728002307403548,
+     "spy_trailing_12m": 0.3597945413830579
     }
    },
    "expansion_card": true
@@ -43000,6 +43322,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2023-12-31 vs 2022-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/797468/000162828026009059/0001628280-26-009059-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 0.7885,
+     "momentum_call": "sell",
+     "stock_trailing_12m": 0.04072413185522161,
+     "spy_trailing_12m": 0.16872532241185811
     }
    },
    "expansion_card": true
@@ -43456,6 +43785,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2025-12-31 vs 2024-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1510295/000151029526000009/0001510295-26-000009-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 0.6206,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.3015186075005165,
+     "spy_trailing_12m": 0.1972744437794498
     }
    },
    "expansion_card": true
@@ -43898,6 +44234,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2014-12-31 vs 2013-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/45012/000004501217000047/0000045012-17-000047-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.0034,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.34103221950542806,
+     "spy_trailing_12m": 0.20003012115647323
     }
    },
    "expansion_card": true
@@ -44354,6 +44697,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2022-12-31 vs 2021-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1506307/000150630725000008/0001506307-25-000008-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 0.805,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.23974538742252327,
+     "spy_trailing_12m": 0.08315928541204154
     }
    },
    "expansion_card": true
@@ -44824,6 +45174,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2024-12-31 vs 2023-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/107263/000010726326000006/0000107263-26-000006-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.1849,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.3156049363058133,
+     "spy_trailing_12m": 0.26510837842708157
     }
    },
    "expansion_card": true
@@ -45266,6 +45623,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2016-12-31 vs 2015-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1039684/000103968419000016/0001039684-19-000016-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.0,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 1.6738640241999234,
+     "spy_trailing_12m": 0.2053096968642696
     }
    },
    "expansion_card": true
@@ -45697,6 +46061,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2016-12-31 vs 2015-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1090012/000156459019003382/0001564590-19-003382-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "hold",
+     "dcf_prob_undervalued": 0.5427,
+     "momentum_call": "sell",
+     "stock_trailing_12m": -0.6943591045412616,
+     "spy_trailing_12m": -0.06903929668652542
     }
    },
    "expansion_card": true
@@ -46150,6 +46521,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2020-12-31 vs 2019-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/33213/000003321323000008/0000033213-23-000008-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 0.8325,
+     "momentum_call": "sell",
+     "stock_trailing_12m": -0.686010931845344,
+     "spy_trailing_12m": 0.09493624211368745
     }
    },
    "expansion_card": true
@@ -46592,6 +46970,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2013-12-31 vs 2012-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/19617/000001961716000902/0000019617-16-000902-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.0545,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.35491258068744047,
+     "spy_trailing_12m": 0.2888212029577071
     }
    },
    "expansion_card": true
@@ -47012,6 +47397,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2012-12-31 vs 2011-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/70858/000007085815000008/0000070858-15-000008-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.0323,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 1.0982559950346058,
+     "spy_trailing_12m": 0.15990335011415646
     }
    },
    "expansion_card": true
@@ -47485,6 +47877,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2016-12-31 vs 2015-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/72971/000007297119000227/0000072971-19-000227-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 0.9979,
+     "momentum_call": "sell",
+     "stock_trailing_12m": 0.21839932688136177,
+     "spy_trailing_12m": 0.24419334746389398
     }
    },
    "expansion_card": true
@@ -47944,6 +48343,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2018-12-31 vs 2017-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/831001/000083100121000042/0000831001-21-000042-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.0,
+     "momentum_call": "sell",
+     "stock_trailing_12m": -0.02157818096875963,
+     "spy_trailing_12m": 0.15215959392235723
     }
    },
    "expansion_card": true
@@ -48388,6 +48794,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2020-12-31 vs 2019-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/886982/000088698223000003/0000886982-23-000003-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 0.8695,
+     "momentum_call": "sell",
+     "stock_trailing_12m": -0.06321555020233915,
+     "spy_trailing_12m": 0.09277827767433267
     }
    },
    "expansion_card": true
@@ -48848,6 +49261,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2015-12-31 vs 2014-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/895421/000119312518060831/0001193125-18-060831-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.0,
+     "momentum_call": "sell",
+     "stock_trailing_12m": -0.23563771587759685,
+     "spy_trailing_12m": -0.048054825541485546
     }
    },
    "expansion_card": true
@@ -49305,6 +49725,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2024-12-31 vs 2023-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/36104/000003610426000011/0000036104-26-000011-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 0.9089,
+     "momentum_call": "sell",
+     "stock_trailing_12m": 0.24654257896441578,
+     "spy_trailing_12m": 0.2729791403286488
     }
    },
    "expansion_card": true
@@ -49749,6 +50176,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2015-12-31 vs 2014-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/713676/000071367618000032/0000713676-18-000032-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 0.9988,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.11628199228336289,
+     "spy_trailing_12m": 0.02753341832566769
     }
    },
    "expansion_card": true
@@ -50205,6 +50639,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Not available",
      "url": null
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.344,
+     "momentum_call": "sell",
+     "stock_trailing_12m": 0.030333593161289807,
+     "spy_trailing_12m": 0.17735231047299327
     }
    },
    "expansion_card": true
@@ -50633,6 +51074,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2013-12-31 vs 2012-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/316709/000031670916000067/0000316709-16-000067-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.2219,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.6181618826577457,
+     "spy_trailing_12m": 0.22148692482893395
     }
    },
    "expansion_card": true
@@ -51077,6 +51525,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2023-12-31 vs 2022-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1099219/000109921926000013/0001099219-26-000013-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.0,
+     "momentum_call": "sell",
+     "stock_trailing_12m": -0.13701955753680672,
+     "spy_trailing_12m": 0.16716325189227388
     }
    },
    "expansion_card": true
@@ -51537,6 +51992,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2021-12-31 vs 2020-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1137774/000113777424000045/0001137774-24-000045-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "hold",
+     "dcf_prob_undervalued": 0.5764,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.7385236641611221,
+     "spy_trailing_12m": 0.316771454669285
     }
    },
    "expansion_card": true
@@ -51983,6 +52445,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2024-12-31 vs 2023-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/5272/000000527226000023/0000005272-26-000023-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.1599,
+     "momentum_call": "sell",
+     "stock_trailing_12m": 0.11804209760155193,
+     "spy_trailing_12m": 0.24547782565254916
     }
    },
    "expansion_card": true
@@ -52456,6 +52925,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2023-12-31 vs 2022-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/92122/000009212226000006/0000092122-26-000006-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.0,
+     "momentum_call": "sell",
+     "stock_trailing_12m": 0.016537913621136324,
+     "spy_trailing_12m": 0.17937482274763927
     }
    },
    "expansion_card": true
@@ -52929,6 +53405,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2020-12-31 vs 2019-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/715957/000095017023003287/0000950170-23-003287-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.0,
+     "momentum_call": "sell",
+     "stock_trailing_12m": -0.10592470644455998,
+     "spy_trailing_12m": 0.18524291555731742
     }
    },
    "expansion_card": true
@@ -53404,6 +53887,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2020-12-31 vs 2019-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/4904/000000490423000011/0000004904-23-000011-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 0.9986,
+     "momentum_call": "sell",
+     "stock_trailing_12m": -0.03502901042484885,
+     "spy_trailing_12m": 0.09505243183906131
     }
    },
    "expansion_card": true
@@ -53879,6 +54369,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2018-12-31 vs 2017-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1109357/000110935721000022/0001109357-21-000022-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.0,
+     "momentum_call": "sell",
+     "stock_trailing_12m": 0.12023907148161728,
+     "spy_trailing_12m": 0.16235250212720098
     }
    },
    "expansion_card": true
@@ -54327,6 +54824,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2013-12-31 vs 2012-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1032208/000008652116000091/0000086521-16-000091-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.0,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.36853654884666387,
+     "spy_trailing_12m": 0.1423154970236824
     }
    },
    "expansion_card": true
@@ -54800,6 +55304,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2016-12-31 vs 2015-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/72903/000007290319000010/0000072903-19-000010-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.2619,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.40459047061103814,
+     "spy_trailing_12m": -0.028082286050863825
     }
    },
    "expansion_card": true
@@ -55273,6 +55784,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2017-12-31 vs 2016-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1047862/000104786221000049/0001047862-21-000049-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 1.0,
+     "momentum_call": "sell",
+     "stock_trailing_12m": 0.05113006368886541,
+     "spy_trailing_12m": 0.17073238212171393
     }
    },
    "expansion_card": true
@@ -55741,6 +56259,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2014-12-31 vs 2013-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/788784/000078878417000003/0000788784-17-000003-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.0374,
+     "momentum_call": "sell",
+     "stock_trailing_12m": 0.13702797951097678,
+     "spy_trailing_12m": 0.15084063486595767
     }
    },
    "expansion_card": true
@@ -56167,6 +56692,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2012-12-31 vs 2011-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/72741/000007274115000013/0000072741-15-000013-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.0,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.09650880974931897,
+     "spy_trailing_12m": 0.08765486390105237
     }
    },
    "expansion_card": true
@@ -56640,6 +57172,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2025-12-31 vs 2024-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/65984/000006598426000174/0000065984-26-000174-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.0403,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.46914727199574635,
+     "spy_trailing_12m": 0.17547511327050036
     }
    },
    "expansion_card": true
@@ -57113,6 +57652,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2015-12-31 vs 2014-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1002910/000100291018000069/0001002910-18-000069-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.1589,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.13952168349482563,
+     "spy_trailing_12m": -0.030787062019463796
     }
    },
    "expansion_card": true
@@ -57586,6 +58132,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2022-12-31 vs 2021-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/922224/000092222425000009/0000922224-25-000009-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.0,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.05392144805604482,
+     "spy_trailing_12m": -0.030839735062438645
     }
    },
    "expansion_card": true
@@ -58059,6 +58612,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2023-12-31 vs 2022-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/811156/000081115626000004/0000811156-26-000004-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.0,
+     "momentum_call": "sell",
+     "stock_trailing_12m": -0.03827219045151797,
+     "spy_trailing_12m": 0.24971102432739123
     }
    },
    "expansion_card": true
@@ -58517,6 +59077,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2015-12-31 vs 2014-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/31462/000155837018000999/0001558370-18-000999-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 0.9608,
+     "momentum_call": "sell",
+     "stock_trailing_12m": -0.07420625551055782,
+     "spy_trailing_12m": -0.05801978830980048
     }
    },
    "expansion_card": true
@@ -58990,6 +59557,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2021-12-31 vs 2020-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/73309/000095017024021195/0000950170-24-021195-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.2032,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 1.174080478226029,
+     "spy_trailing_12m": 0.32369343416810903
     }
    },
    "expansion_card": true
@@ -59427,6 +60001,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2015-12-31 vs 2014-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/831259/000083125916000062/0000831259-16-000062-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.1629,
+     "momentum_call": "sell",
+     "stock_trailing_12m": -0.3962642219855458,
+     "spy_trailing_12m": 0.12859380875786464
     }
    },
    "expansion_card": true
@@ -59901,6 +60482,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2023-12-31 vs 2022-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1164727/000116472726000010/0001164727-26-000010-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 0.9933,
+     "momentum_call": "sell",
+     "stock_trailing_12m": -0.03547570183571258,
+     "spy_trailing_12m": 0.23537936324455133
     }
    },
    "expansion_card": true
@@ -60373,6 +60961,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2025-12-31 vs 2024-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/79879/000007987926000046/0000079879-26-000046-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.2675,
+     "momentum_call": "sell",
+     "stock_trailing_12m": -0.20063147027973005,
+     "spy_trailing_12m": 0.16228693504239278
     }
    },
    "expansion_card": true
@@ -60843,6 +61438,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2024-12-31 vs 2023-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/51434/000005143426000055/0000051434-26-000055-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "hold",
+     "dcf_prob_undervalued": 0.5727,
+     "momentum_call": "sell",
+     "stock_trailing_12m": 0.022843103289654554,
+     "spy_trailing_12m": 0.21960396323096099
     }
    },
    "expansion_card": true
@@ -61278,6 +61880,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2012-12-31 vs 2011-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1396009/000139600915000005/0001396009-15-000005-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.0,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.5222066789742881,
+     "spy_trailing_12m": 0.18158319919817778
     }
    },
    "expansion_card": true
@@ -61720,6 +62329,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2014-12-31 vs 2013-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/916076/000119312517056282/0001193125-17-056282-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.0051,
+     "momentum_call": "sell",
+     "stock_trailing_12m": 0.14195189707377054,
+     "spy_trailing_12m": 0.20396811383190716
     }
    },
    "expansion_card": true
@@ -62192,6 +62808,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2020-12-31 vs 2019-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/915913/000091591323000039/0000915913-23-000039-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.2199,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.42386396454196285,
+     "spy_trailing_12m": 0.18706407289237004
     }
    },
    "expansion_card": true
@@ -62651,6 +63274,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2018-12-31 vs 2017-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1324404/000132440421000008/0001324404-21-000008-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.063,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.5593089141269525,
+     "spy_trailing_12m": 0.16784164279739633
     }
    },
    "expansion_card": true
@@ -63109,6 +63739,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2017-12-31 vs 2016-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1285785/000161803418000003/0001618034-18-000003-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.3544,
+     "momentum_call": "sell",
+     "stock_trailing_12m": -0.2227843072246697,
+     "spy_trailing_12m": 0.1995000467375052
     }
    },
    "expansion_card": true
@@ -63581,6 +64218,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2022-12-31 vs 2021-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/9389/000155837025001190/0001558370-25-001190-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.2776,
+     "momentum_call": "sell",
+     "stock_trailing_12m": -0.45324550478672265,
+     "spy_trailing_12m": -0.16527049795317128
     }
    },
    "expansion_card": true
@@ -64037,6 +64681,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2016-12-31 vs 2014-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1045609/000156459019002872/0001564590-19-002872-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.0285,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.020988069953962185,
+     "spy_trailing_12m": 0.014483814112674631
     }
    },
    "expansion_card": true
@@ -64496,6 +65147,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2021-12-31 vs 2020-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1053507/000105350724000011/0001053507-24-000011-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.3328,
+     "momentum_call": "sell",
+     "stock_trailing_12m": 0.04102908348144818,
+     "spy_trailing_12m": 0.34922619297907587
     }
    },
    "expansion_card": true
@@ -64940,6 +65598,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2023-12-31 vs 2022-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1051470/000105147026000016/0001051470-26-000016-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 0.6797,
+     "momentum_call": "sell",
+     "stock_trailing_12m": -0.34237293881049247,
+     "spy_trailing_12m": 0.09305050564208428
     }
    },
    "expansion_card": true
@@ -65399,6 +66064,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2019-12-31 vs 2018-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1101239/000162828021002563/0001628280-21-002563-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.0,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.5258292940301283,
+     "spy_trailing_12m": 0.17196731315437863
     }
    },
    "expansion_card": true
@@ -65866,6 +66538,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2019-12-31 vs 2018-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1063761/000155837022001845/0001558370-22-001845-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 0.9972,
+     "momentum_call": "sell",
+     "stock_trailing_12m": -0.22065119997598182,
+     "spy_trailing_12m": 0.22290374822982573
     }
    },
    "expansion_card": true
@@ -66294,6 +66973,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2012-12-31 vs 2011-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1393311/000139331115000005/0001393311-15-000005-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 0.7536,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.19627811257515804,
+     "spy_trailing_12m": 0.017921797860861677
     }
    },
    "expansion_card": true
@@ -66753,6 +67439,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2016-12-31 vs 2015-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/766704/000076670419000014/0000766704-19-000014-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 1.0,
+     "momentum_call": "sell",
+     "stock_trailing_12m": 0.05560964170521743,
+     "spy_trailing_12m": 0.2053096968642696
     }
    },
    "expansion_card": true
@@ -67194,6 +67887,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2021-12-31 vs 2020-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1297996/000155837024001575/0001558370-24-001575-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.0,
+     "momentum_call": "sell",
+     "stock_trailing_12m": 0.010120237206313165,
+     "spy_trailing_12m": 0.12617289728492187
     }
    },
    "expansion_card": true
@@ -67653,6 +68353,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2025-12-31 vs 2024-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/740260/000074026026000006/0000740260-26-000006-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.005,
+     "momentum_call": "sell",
+     "stock_trailing_12m": 0.10346619915667632,
+     "spy_trailing_12m": 0.16122809145138217
     }
    },
    "expansion_card": true
@@ -68086,6 +68793,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2018-12-31 vs 2017-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1035443/000103544321000044/0001035443-21-000044-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.0,
+     "momentum_call": "sell",
+     "stock_trailing_12m": 0.08674706381575725,
+     "spy_trailing_12m": 0.1662541701648883
     }
    },
    "expansion_card": true
@@ -68518,6 +69232,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2024-12-31 vs 2023-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1037540/000103754026000006/0001037540-26-000006-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 0.9057,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.5935042430919353,
+     "spy_trailing_12m": 0.38059243721561975
     }
    },
    "expansion_card": true
@@ -68976,6 +69697,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2016-12-31 vs 2015-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/879101/000143774919002746/0001437749-19-002746-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 0.8339,
+     "momentum_call": "buy",
+     "stock_trailing_12m": 0.16221486861684076,
+     "spy_trailing_12m": 0.02377688021541724
     }
    },
    "expansion_card": true
@@ -69429,6 +70157,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2013-12-31 vs 2012-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1021860/000119312516469696/0001193125-16-469696-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "buy",
+     "dcf_prob_undervalued": 0.6755,
+     "momentum_call": "sell",
+     "stock_trailing_12m": -0.03699440236853424,
+     "spy_trailing_12m": 0.2523545635621076
     }
    },
    "expansion_card": true
@@ -69885,6 +70620,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2014-12-31 vs 2013-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/717423/000071742317000005/0000717423-17-000005-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.0,
+     "momentum_call": "sell",
+     "stock_trailing_12m": -0.11309928082874365,
+     "spy_trailing_12m": 0.13442895141612587
     }
    },
    "expansion_card": true
@@ -70330,6 +71072,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2017-09-30 vs 2016-09-30",
      "url": "https://www.sec.gov/Archives/edgar/data/46765/000004676519000019/0000046765-19-000019-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.2326,
+     "momentum_call": "sell",
+     "stock_trailing_12m": -0.20478104903626437,
+     "spy_trailing_12m": 0.20483985523840165
     }
    },
    "expansion_card": true
@@ -70791,6 +71540,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2015-12-31 vs 2014-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1020569/000102056918000006/0001020569-18-000006-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "sell",
+     "dcf_prob_undervalued": 0.3186,
+     "momentum_call": "sell",
+     "stock_trailing_12m": -0.061639846564745415,
+     "spy_trailing_12m": -0.0035095692358548813
     }
    },
    "expansion_card": true
@@ -71235,6 +71991,13 @@
      "source": "SEC EDGAR XBRL (company facts)",
      "detail": "Fiscal year ending 2025-12-31 vs 2024-12-31",
      "url": "https://www.sec.gov/Archives/edgar/data/1289490/000128949026000011/0001289490-26-000011-index.htm"
+    },
+    "baselines": {
+     "dcf_call": "hold",
+     "dcf_prob_undervalued": 0.557,
+     "momentum_call": "sell",
+     "stock_trailing_12m": -0.08362607394425503,
+     "spy_trailing_12m": 0.1972744437794498
     }
    },
    "expansion_card": true

@@ -425,4 +425,6 @@ p.calc { background: var(--blue-soft); border-radius: 8px; padding: 10px 14px; f
 .sg-key-up { background: rgb(150, 177, 206); }
 .sg-key-down { background: rgb(213, 136, 138); }
 .sens-grid .sg-corner { width: 22%; }
+.tiles.tiles-5 { grid-template-columns: repeat(5, 1fr); }
+@media (max-width: 760px) { .tiles.tiles-5 { grid-template-columns: repeat(2, 1fr); } }
 .tiny-table td, .tiny-table th { font-size: 12px; padding: 4px 6px; }

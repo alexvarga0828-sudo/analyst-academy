@@ -4,6 +4,8 @@ import { api } from "../api.js";
 import DcfPanel from "../components/DcfPanel.jsx";
 import SwipeCard from "../components/SwipeCard.jsx";
 import Summary from "../components/Summary.jsx";
+import ScoreHistory from "../components/ScoreHistory.jsx";
+import { saveScore } from "../storage.js";
 import { useResearch } from "../components/research.js";
 
 const ROUNDS = 10;
@@ -90,8 +92,29 @@ export default function PlayPage({ go }) {
     [card, committed, reveal, analyses, confOn, conf]
   );
 
+  const [savedKey, setSavedKey] = useState(0);
+  const finishRound = useCallback(async (rs) => {
+    let best = 0, cur = 0;
+    rs.forEach((r) => { cur = r.is_right ? cur + 1 : 0; best = Math.max(best, cur); });
+    const wb = rs.filter((r) => r.baselines);
+    await saveScore({
+      mode: "solo",
+      played_at: new Date().toISOString(),
+      cards: rs.length,
+      right: rs.filter((r) => r.is_right).length,
+      score: Math.round(rs.reduce((s, r) => s + r.points, 0) * 10) / 10,
+      best_streak: best,
+      model_right: wb.filter((r) => r.baselines.dcf_call === r.correct_call).length,
+      model_n: wb.length,
+      random_expected: rs.length / 3,
+      calls: rs.map((r) => ({ id: r.id, call: r.your_call, correct_call: r.correct_call, dcf_call: r.baselines?.dcf_call ?? null })),
+    });
+    setSavedKey((k) => k + 1);
+  }, []);
+
   const next = useCallback(() => {
     if (idx + 1 >= deck.length) {
+      finishRound(results);
       setPhase("summary");
       window.scrollTo(0, 0);
       return;
@@ -100,7 +123,7 @@ export default function PlayPage({ go }) {
     setCommitted(null);
     setReveal(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [idx, deck.length]);
+  }, [idx, deck.length, results, finishRound]);
 
   // Arrow keys: ← Sell, ↑ Hold, → Buy. Enter = next card after the reveal.
   useEffect(() => {
@@ -179,6 +202,7 @@ export default function PlayPage({ go }) {
           </button>
           {error && <div className="alert alert-error">{error}</div>}
         </div>
+        <ScoreHistory refreshKey={savedKey} />
       </div>
     );
   }
@@ -186,7 +210,7 @@ export default function PlayPage({ go }) {
   if (phase === "summary") {
     return (
       <div className="page">
-        <Summary results={results} onAgain={() => start()} />
+        <Summary results={results} onAgain={() => start()} saved={savedKey} />
       </div>
     );
   }

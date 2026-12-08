@@ -407,8 +407,13 @@ def add_baselines(path, backtest_file) -> int:
     'Analyze it' setup (CAPM WACC), all cards."""
     ds = json.loads(open(path).read())
     rows = {r["id"]: r for r in json.loads(open(backtest_file).read())["rows"]}
+    missing = []
     for c in ds["companies"]:
-        r = rows[c["id"]]
+        r = rows.get(c["id"])
+        if r is None:  # the backtest could not value this card (e.g. no beta); no baseline calls
+            c["reveal"].pop("baselines", None)
+            missing.append(c["ticker"])
+            continue
         c["reveal"]["baselines"] = {
             "dcf_call": r["dcf_game_call"], "dcf_prob_undervalued": r["prob_undervalued"],
             "momentum_call": "buy" if r["momentum_says_beat"] else "sell",
@@ -416,7 +421,8 @@ def add_baselines(path, backtest_file) -> int:
         }
     with open(path, "w") as fh:
         json.dump(ds, fh, indent=1, default=str)
-    print(f"Added baseline calls to {len(ds['companies'])} cards from {backtest_file}")
+    print(f"Added baseline calls to {len(ds['companies']) - len(missing)} cards from {backtest_file}"
+          + (f"; none for {', '.join(missing)}" if missing else ""))
     return 0
 
 

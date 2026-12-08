@@ -1,11 +1,12 @@
 import React from "react";
 import { pct } from "../format.js";
 import { VsBaselines, Calibration } from "./Benchmarks.jsx";
+import ScoreHistory from "./ScoreHistory.jsx";
 
 const acc = (rs) => (rs.length ? rs.filter((r) => r.is_right).length / rs.length : null);
 const frac = (rs) => `${rs.filter((r) => r.is_right).length}/${rs.length}`;
 
-export default function Summary({ results, onAgain }) {
+export default function Summary({ results, onAgain, saved, extra }) {
   const n = results.length;
   const right = results.filter((r) => r.is_right).length;
   const score = Math.round(results.reduce((s, r) => s + r.points, 0) * 10) / 10;
@@ -100,6 +101,23 @@ export default function Summary({ results, onAgain }) {
         </div>
       </div>
 
+      {(() => {
+        const wb = results.filter((r) => r.baselines);
+        if (!wb.length) return null;
+        const m = wb.filter((r) => r.baselines.dcf_call === r.correct_call).length;
+        const k = wb.length;
+        const youK = wb.filter((r) => r.is_right).length;
+        return (
+          <div className={`callout ${youK > m ? "" : "callout-warn"}`}>
+            <b>You vs. the model:</b> {k < n ? <>on the {k} of {n} cards the model could value, </> : null}you got <b>{youK}/{k}</b>;
+            following Analyze it's default settings on the same cards would have got <b>{m}/{k}</b>; random guessing
+            averages <b>{(k / 3).toFixed(1)}/{k}</b>.{" "}
+            {youK > m ? "You beat the model this round." : youK === m ? "A tie with the model." : "The model beat you this round."}{" "}
+            Over 10 cards a gap of one or two is mostly luck.
+          </div>
+        );
+      })()}
+      {extra}
       <VsBaselines results={results} />
       <Calibration results={results} />
 
@@ -176,6 +194,7 @@ export default function Summary({ results, onAgain }) {
         </div>
       </section>
       <button className="btn btn-primary btn-lg btn-block" onClick={onAgain}>Play another 10 cards</button>
+      <ScoreHistory refreshKey={saved} />
     </div>
   );
 }
