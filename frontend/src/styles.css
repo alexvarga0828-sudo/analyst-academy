@@ -414,4 +414,15 @@ p.calc { background: var(--blue-soft); border-radius: 8px; padding: 10px 14px; f
 .callout p { margin: 0 0 8px; }
 .center { text-align: center; }
 
+/* sensitivity grid */
+.sens-grid { border-collapse: separate; border-spacing: 2px; width: 100%; min-width: 420px; font-size: 0.85rem; }
+.sens-grid th { font-weight: 600; color: var(--muted); padding: 6px 8px; font-size: 0.78rem; }
+.sens-grid td { padding: 8px 6px; border-radius: 4px; color: var(--ink, #0b2545); font-variant-numeric: tabular-nums; }
+.sens-grid td .tiny { opacity: 0.8; }
+.sens-grid .sg-corner { text-align: left; font-weight: 500; }
+.sens-grid .sg-base { outline: 2.5px solid var(--navy); outline-offset: -2.5px; font-weight: 700; }
+.sg-key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; }
+.sg-key-up { background: rgb(150, 177, 206); }
+.sg-key-down { background: rgb(213, 136, 138); }
+.sens-grid .sg-corner { width: 22%; }
 .tiny-table td, .tiny-table th { font-size: 12px; padding: 4px 6px; }
