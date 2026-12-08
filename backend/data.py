@@ -471,6 +471,10 @@ def price_history(ticker: str, start="2013-01-01", end=None) -> pd.DataFrame:
         return _price_cache[key]
     t = yf.Ticker(ticker.replace(".", "-"))
     h = t.history(start=start, end=end, auto_adjust=False, actions=True)
+    # Yahoo can return today's row with a blank close before the day settles; drop
+    # such trailing rows only (earlier history is left exactly as returned).
+    while not h.empty and pd.isna(h["Close"].iloc[-1]):
+        h = h.iloc[:-1]
     if h.empty:
         raise LookupError(f"No price history for {ticker}")
     h.index = pd.to_datetime(h.index).tz_localize(None).normalize()
@@ -589,14 +593,14 @@ def load_current(ticker: str) -> dict:
     # Current price (Yahoo)
     price_val, price_date = None, None
     try:
-        h = t.history(period="5d", auto_adjust=False)
-        if not h.empty:
-            price_val, price_date = float(h["Close"].iloc[-1]), h.index[-1]
+        closes = t.history(period="5d", auto_adjust=False)["Close"].dropna()  # today's row can be blank
+        if not closes.empty:
+            price_val, price_date = float(closes.iloc[-1]), closes.index[-1]
     except Exception as e:
         notes.append(f"Yahoo price unavailable ({type(e).__name__}).")
     fields["price"] = field(price_val, date=price_date, source=YF_SOURCE, detail="Last close")
     try:
-        y1 = t.history(period="1y", auto_adjust=False)["Close"]
+        y1 = t.history(period="1y", auto_adjust=False)["Close"].dropna()
         if len(y1):
             fields["high_52w"] = field(float(y1.max()), date=y1.index[-1], source=YF_SOURCE,
                                        detail="Highest close in the last 52 weeks")

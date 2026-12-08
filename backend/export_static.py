@@ -13,7 +13,9 @@ Usage:  python export_static.py [EXTRA_TICKER ...]
 from __future__ import annotations
 
 import json
+import math
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -25,15 +27,31 @@ OUT = Path(__file__).resolve().parent.parent / "frontend" / "static-data"
 EXTRA = ["NVDA", "GOOGL", "V", "XOM", "NEE", "TSLA", "JPM", "BRK-B", "LLY", "AVGO", "CRM", "PLTR"]
 
 
+def _clean(x):
+    """JSON has no NaN/Infinity; browsers reject them. Use null instead."""
+    if isinstance(x, float) and not math.isfinite(x):
+        return None
+    if isinstance(x, dict):
+        return {k: _clean(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [_clean(v) for v in x]
+    return x
+
+
 def main(argv):
     OUT.mkdir(exist_ok=True)
-    (OUT / "play.json").write_text(json.dumps(data.load_play_dataset()))
+    (OUT / "play.json").write_text(json.dumps(_clean(data.load_play_dataset()), allow_nan=False))
 
     tickers = [c[0] for c in COMPANIES] + EXTRA + [t.upper() for t in argv]
     packages, failed = {}, []
     for t in dict.fromkeys(tickers):
         try:
-            pkg = capm.learn_extras(data.load_current(t))
+            pkg = None
+            for attempt in range(3):  # Yahoo sometimes throttles a long run; retry before giving up
+                pkg = capm.learn_extras(data.load_current(t))
+                if pkg["fields"]["price"]["value"] is not None:
+                    break
+                time.sleep(5 * (attempt + 1))
             if pkg["fields"]["revenue"]["value"] is None or pkg["fields"]["price"]["value"] is None:
                 raise LookupError("missing revenue or price")
             packages[t] = pkg
@@ -41,12 +59,16 @@ def main(argv):
         except Exception as e:
             failed.append(t)
             print(f"  {t:<6} skip ({e})")
-    (OUT / "learn.json").write_text(json.dumps({
+    if len(failed) > len(packages) // 4:
+        print(f"\n{len(failed)} of {len(failed) + len(packages)} tickers failed; keeping the existing learn.json")
+        return 1
+    (OUT / "learn.json").write_text(json.dumps(_clean({
         "pulled_at": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
         "companies": packages,
-    }))
+    }), allow_nan=False))
     print(f"\nWrote {len(packages)} Learn snapshots ({len(failed)} failed: {failed}) to {OUT}")
+    return 0
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    sys.exit(main(sys.argv[1:]))
