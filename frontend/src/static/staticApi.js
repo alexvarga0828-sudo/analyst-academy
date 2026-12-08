@@ -191,9 +191,19 @@ export const staticApi = {
     return monteCarloFinancials(payload);
   },
 
-  async deck(blind, size = 10) {
+  async cardIds() {
+    return { ids: (await play()).companies.map((c) => c.id) };
+  },
+
+  async deck(blind, size = 10, ids = null) {
     const companies = (await play()).companies;
-    const cards = shuffle(companies).slice(0, size).map((c, i) => ({
+    let picks;
+    if (ids) {
+      const byId = new Map(companies.map((c) => [c.id, c]));
+      if (ids.some((i) => !byId.has(i))) throw new Error("Unknown card id");
+      picks = ids.slice(0, 20).map((i) => byId.get(i));
+    } else picks = shuffle(companies).slice(0, size);
+    const cards = picks.map((c, i) => ({
       id: c.id,
       round: i + 1,
       sector: c.sector,

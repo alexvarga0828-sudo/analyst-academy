@@ -168,10 +168,20 @@ def simulate_financials(req: FinSimRequest):
 # Play
 # --------------------------------------------------------------------------
 @app.get("/api/play/deck")
-def deck(size: int = 10, blind: bool = False, seed: Optional[int] = None):
+def deck(size: int = 10, blind: bool = False, seed: Optional[int] = None, ids: Optional[str] = None):
     companies = _play()["companies"]
-    rng = random.Random(seed)
-    picks = rng.sample(companies, min(size, len(companies)))
+    if ids:  # a fixed deck (daily challenge, room or class code), in the given order
+        by_id = {c["id"]: c for c in companies}
+        try:
+            wanted = [int(x) for x in ids.split(",")][:20]
+        except ValueError:
+            raise HTTPException(400, "ids must be comma-separated card ids")
+        if any(i not in by_id for i in wanted):
+            raise HTTPException(404, "Unknown card id")
+        picks = [by_id[i] for i in wanted]
+    else:
+        rng = random.Random(seed)
+        picks = rng.sample(companies, min(size, len(companies)))
     cards = []
     for i, c in enumerate(picks, 1):
         sf = c["snapshot"]["fields"]
@@ -186,6 +196,12 @@ def deck(size: int = 10, blind: bool = False, seed: Optional[int] = None):
             "dcf": _play_dcf_package(c, blind),
         })
     return {"cards": cards, "total_available": len(companies)}
+
+
+@app.get("/api/play/ids")
+def card_ids():
+    """All card ids (used to compute the daily deck and to create room codes)."""
+    return {"ids": [c["id"] for c in _play()["companies"]]}
 
 
 class Call(BaseModel):

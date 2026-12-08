@@ -132,6 +132,46 @@ export SEC_USER_AGENT="Your Name you@example.com"
 
 ---
 
+## Multiplayer (optional backend)
+
+Play works fully on its own. Multiplayer adds a **global leaderboard** (display name only: name, accuracy, cards played, date; top 20 plus your own rank), **head-to-head rooms** (a 6-character code; everyone gets the same 10 cards in the same order, then a card-by-card comparison), a **daily challenge** (the same 10 cards for everyone on a UTC date, crowd votes shown after each call, and a shareable line such as `Analyst Academy #8 — 7/10 🟩🟩🟥…`) and **class mode** (a teacher creates a class code; the leaderboard for that code shows only that class). If no backend is reachable, the app says so and stays single-player; the daily challenge still works locally.
+
+No passwords or emails are collected. A player is a display name plus a random id kept in their browser.
+
+### Setup with Supabase (free tier)
+
+1. Create a project at supabase.com.
+2. In the project's **SQL editor**, run `supabase/schema.sql`, then generate and run the seed (the answer key and the banned-name list):
+
+   ```bash
+   cd backend && python export_supabase_seed.py   # writes supabase/seed.sql
+   ```
+
+   Paste `supabase/seed.sql` into the SQL editor and run it. Re-run both steps whenever `play_companies.json` changes.
+3. In **Project Settings → API**, copy the project URL and the anon (or publishable) key.
+4. Copy the example config and fill in those two values:
+
+   ```bash
+   cp frontend/public/multiplayer-config.example.json frontend/public/multiplayer-config.json
+   ```
+
+   The real file is git-ignored; keys never go in the source code. For the no-server build, put the same file next to `dist-static/analyst-academy.html` instead. The anon key is meant to be public: it can only call the functions below.
+5. Restart the frontend. The Play page shows "Online (Supabase)".
+
+### Abuse protection
+
+- **No direct table access.** Row-level security is on for every table with no policies, so the anon key can only call the `security definer` functions in `schema.sql`.
+- **Server-side score validation.** `submit_score` ignores any score the browser claims. It recomputes right answers from the stored answer key, checks that daily/room/class rounds used exactly the right cards in the right order, rejects duplicates and replays (one submission per player per daily/room/class code).
+- **Names:** 2–20 characters, letters/numbers/space/`_.-` only, and a profanity filter that folds look-alike digits (checked in the browser and again on the server).
+- **Rate limits:** at most 20 rounds per player per hour and one every 20 seconds; at most 10 codes per name per hour.
+- **Known gap:** in the no-server web version the card outcomes ship in `play.json`, so a determined player could look up answers before calling. Server validation stops fake scores, not that.
+
+### Published artifact
+
+The claude.ai artifact has no server to run SQL, so it uses the artifact's own shared store instead (`frontend/src/multiplayer/backend.js`): each person can write only their own record, and everyone who can open the page reads the leaderboard. Scores there are computed in the browser, so they are not server-validated.
+
+The schema was tested on PostgreSQL 16 as the `anon` role: name filtering, rate limits, deck/order checks, duplicate checks, re-scoring and the daily card list (identical to the browser's MD5 rule).
+
 ## How the engine works (`backend/engine.py`)
 
 **DCF**, 5 years:
@@ -269,6 +309,9 @@ frontend/
   src/components/Summary.jsx      10-card summary, you vs. the model
   src/components/SensitivityGrid.jsx, FootballField.jsx, ScoreHistory.jsx
   src/storage.js                  score storage interface (local; remote backend pluggable)
+  src/multiplayer/                backends (Supabase / artifact store / none), daily deck, name filter
+  src/components/Multiplayer.jsx  daily, rooms, class codes, leaderboards, crowd votes
+supabase/schema.sql, seed.sql     multiplayer database (functions validate everything)
 start.sh                          one command to run everything
 ```
 

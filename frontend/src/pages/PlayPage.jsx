@@ -7,6 +7,8 @@ import Summary from "../components/Summary.jsx";
 import ScoreHistory from "../components/ScoreHistory.jsx";
 import { saveScore } from "../storage.js";
 import { useResearch } from "../components/research.js";
+import { MultiplayerPanel, MultiplayerResults, CrowdVotes } from "../components/Multiplayer.jsx";
+import { getBackend, clientId } from "../multiplayer/backend.js";
 
 const ROUNDS = 10;
 
@@ -42,12 +44,16 @@ export default function PlayPage({ go }) {
   const [error, setError] = useState(null);
 
   const card = deck[idx];
+  const [session, setSession] = useState({ mode: "solo" });
+  const [crowd, setCrowd] = useState({});
 
-  const start = async (blindMode = blind) => {
+  const start = async (blindMode = blind, sess = session) => {
     setPhase("loading");
     setError(null);
+    setSession(sess);
+    setCrowd({});
     try {
-      const d = await api.deck(blindMode, ROUNDS);
+      const d = await api.deck(blindMode, ROUNDS, sess.ids || null);
       setDeck(d.cards);
       setIdx(0);
       setAnalyses({});
@@ -84,21 +90,30 @@ export default function PlayPage({ go }) {
         });
         setReveal(r);
         setResults((rs) => [...rs, { ...r, sector: card.sector, prob_undervalued: a?.prob ?? null }]);
+        if (session.mode === "daily") {
+          getBackend()
+            .then((b) => b && b.dailyVote(clientId(), session.code, card.id, call))
+            .then((counts) => counts && setCrowd((c) => ({ ...c, [card.id]: counts })))
+            .catch(() => {});
+        }
       } catch (e) {
         setError(e.message);
         setCommitted(null);
       }
     },
-    [card, committed, reveal, analyses, confOn, conf]
+    [card, committed, reveal, analyses, confOn, conf, session]
   );
 
   const [savedKey, setSavedKey] = useState(0);
+  const sessionRef = React.useRef(session);
+  sessionRef.current = session;
   const finishRound = useCallback(async (rs) => {
     let best = 0, cur = 0;
     rs.forEach((r) => { cur = r.is_right ? cur + 1 : 0; best = Math.max(best, cur); });
     const wb = rs.filter((r) => r.baselines);
     await saveScore({
-      mode: "solo",
+      mode: sessionRef.current.mode,
+      code: sessionRef.current.code || null,
       played_at: new Date().toISOString(),
       cards: rs.length,
       right: rs.filter((r) => r.is_right).length,
@@ -197,11 +212,12 @@ export default function PlayPage({ go }) {
           </ul>
           <BacktestBanner compact go={go} />
           {blindToggle}
-          <button className="btn btn-primary btn-lg btn-block" onClick={() => start()} disabled={phase === "loading"}>
+          <button className="btn btn-primary btn-lg btn-block" onClick={() => start(blind, { mode: "solo" })} disabled={phase === "loading"}>
             {phase === "loading" ? "Shuffling…" : "Deal the cards"}
           </button>
           {error && <div className="alert alert-error">{error}</div>}
         </div>
+        <MultiplayerPanel busy={phase === "loading"} onStart={(sess) => start(blind, sess)} />
         <ScoreHistory refreshKey={savedKey} />
       </div>
     );
@@ -210,7 +226,8 @@ export default function PlayPage({ go }) {
   if (phase === "summary") {
     return (
       <div className="page">
-        <Summary results={results} onAgain={() => start()} saved={savedKey} />
+        <Summary results={results} onAgain={() => start(blind, { mode: "solo" })} saved={savedKey}
+          extra={<MultiplayerResults session={session} results={results} />} />
       </div>
     );
   }
@@ -253,6 +270,7 @@ export default function PlayPage({ go }) {
           <button className="btn btn-buy" onClick={() => commit("buy")} disabled={!!committed}>Buy</button>
         </div>
       )}
+      {reveal && session.mode === "daily" && <CrowdVotes counts={crowd[card?.id]} yourCall={committed} />}
       {error && <div className="alert alert-error">{error}</div>}
       <div className="play-settings">{blindToggle}</div>
 
