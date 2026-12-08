@@ -82,7 +82,7 @@ function addFinancials(pkg, sector, keRange, ticker) {
 function playPackage(c, blind) {
   const snap = c.snapshot;
   const fields = Object.fromEntries(
-    ["revenue", "fcf", "total_debt", "cash", "shares", "price", "equity", "net_income", "dividends"]
+    ["revenue", "fcf", "total_debt", "cash", "shares", "price", "equity", "net_income", "dividends", "high_52w", "low_52w"]
       .filter((k) => snap.fields[k]).map((k) => [k, stripDates(snap.fields[k])])
   );
   const n = snap.history.length;

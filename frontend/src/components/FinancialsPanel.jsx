@@ -5,6 +5,7 @@ import RangeInput from "./RangeInput.jsx";
 import ResultsView from "./ResultsView.jsx";
 import CapmSteps from "./CapmSteps.jsx";
 import SensitivityGrid from "./SensitivityGrid.jsx";
+import FootballField from "./FootballField.jsx";
 
 const STEPS = [
   {
@@ -157,6 +158,7 @@ export default function FinancialsPanel({ pkg, context = "learn", onSimulated, i
           <ResultsView result={result} priceLabel={isPlay ? "Decision-date price" : "Current price"} />
           <SensitivityGrid kind="financials" ranges={ranges} inputs={{ bvps: fin.bvps }} px={px}
             priceLabel={isPlay ? "decision-date price" : "current price"} />
+          <FootballField pkg={pkg} result={result} isPlay={isPlay} />
           <section className="panel">
             <h3>Cross-check: dividend discount model</h3>
             {result.ddm ? (

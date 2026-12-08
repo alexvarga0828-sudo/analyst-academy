@@ -7,6 +7,7 @@ import CapmSteps from "./CapmSteps.jsx";
 import MultiplesCheck from "./MultiplesCheck.jsx";
 import FinancialsPanel from "./FinancialsPanel.jsx";
 import SensitivityGrid from "./SensitivityGrid.jsx";
+import FootballField from "./FootballField.jsx";
 
 // Raw inputs the DCF needs. `unit` is what the user types when editing.
 const RAW_FIELDS = [
@@ -353,6 +354,7 @@ function DcfModel({ pkg, context = "learn", onSimulated, initialRanges }) {
           priceLabel={isPlay ? "decision-date price" : "current price"}
           inputs={{ revenue: values.revenue, net_debt: netDebt, shares: values.shares }} />
       )}
+      {result && <FootballField pkg={{ ...pkg, fields: { ...pkg.fields, net_debt: { value: netDebt }, shares: { value: values.shares }, price: { value: values.price } } }} result={result} isPlay={isPlay} />}
       <MultiplesCheck m={pkg.multiples} result={result} isPlay={isPlay} />
     </div>
   );

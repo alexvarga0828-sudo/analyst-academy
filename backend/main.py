@@ -68,7 +68,7 @@ def _play_dcf_package(c: dict, blind: bool) -> dict:
     snap = c["snapshot"]
     sf = snap["fields"]
     fields = {k: _strip_dates(sf[k]) for k in ("revenue", "fcf", "total_debt", "cash", "shares", "price",
-                                                "equity", "net_income", "dividends") if k in sf}
+                                                "equity", "net_income", "dividends", "high_52w", "low_52w") if k in sf}
     n = len(snap["history"])
     history = [{"end": f"FY-{n - 1 - i}" if i < n - 1 else "Latest FY",
                 "revenue": h["revenue"], "fcf": h["fcf"],
