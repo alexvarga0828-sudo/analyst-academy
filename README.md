@@ -1,12 +1,86 @@
 # Analyst Academy
 
-An investment learning app with two modes that share one valuation engine:
+**Can a textbook DCF tell you which stocks will beat the market? I built a game to find out, then tested it honestly.**
 
-- **Learn**: enter any ticker, inspect the raw numbers and their sources, walk through a 5-year DCF one assumption at a time, then run **10,000 Monte Carlo simulations** to see the probability that the stock is undervalued and which assumption matters most.
-- **Play (Swipe Cards)**: each card is a real large US company on a **secret date between 2015 and 2023**. Swipe right to Buy, left to Sell, or up to Hold. Then the card flips to show what actually happened over the next 12 months versus the S&P 500 (SPY).
-- **Data check**: every input number with its date, filing date and source (with links to the SEC filing) so you can verify it.
+Analyst Academy is a valuation learning app (React + FastAPI) with two modes on one valuation engine:
 
-Built with a **FastAPI** backend (Python: yfinance, numpy, pandas) and a **React + Vite** frontend (Plotly charts). It works on desktop and phone browsers.
+- **Learn**: type any ticker, see every input with its SEC filing, walk through a 5-year DCF (or a justified P/B model for banks and insurers), run 10,000 Monte Carlo simulations, and read a sensitivity heatmap and a football-field chart.
+- **Play**: swipe cards. Each card is a real US large-cap on a secret date between 2012 and 2025, showing only what an investor could have known that day. Buy, Hold or Sell, then see what happened over the next 12 months versus SPY.
+
+Every number in the app comes from a data file, an SEC filing, or a calculation the app shows. Numbers that could not be verified are labelled as unverified.
+
+> Screenshots (add your own):
+> `docs/screenshots/learn.png` (Learn: DCF walkthrough, heatmap, football field) ·
+> `docs/screenshots/play.png` (swipe card and reveal) ·
+> `docs/screenshots/research.png` (Does the DCF work? backtest page)
+
+---
+
+## Case study
+
+### The problem
+
+Valuation courses teach the DCF as *the* way to find mispriced stocks. Students rarely test that claim. I wanted a tool that (1) teaches the mechanics step by step with real filings and (2) checks, without hindsight, whether the method actually predicts which stocks beat the market.
+
+### The approach
+
+1. **Point-in-time data.** All fundamentals come from SEC EDGAR XBRL *company facts*, which store the date each value was filed. A card dated D only uses filings made before D. Prices are as-quoted that day (splits undone) so they line up with per-share data from the same filings. An automatic check runs after every rebuild: 3,075 values and 917 history rows across 157 cards, **0 look-ahead violations**; the closest filing was 2 days before its decision date (`frontend/public/research/biases.json`).
+2. **One engine, two models.** FCF DCF with triangular Monte Carlo on growth, margin, WACC and terminal growth. Banks, insurers and brokers use a **justified P/B** model, P/B = (ROE − g)/(r − g) with r from CAPM, cross-checked with a two-stage dividend discount model; the payment networks V and MA stay on the DCF. CAPM WACC per card: 10-year Treasury on the date, 60-month beta, 5% equity risk premium (an assumption, labelled as one).
+3. **A balanced, pre-registered sample.** The deck was expanded from 43 to **153 core cards, 13–14 in each of the 11 GICS sectors**, decision dates from 2012-04-02 to 2025-10-28, each with a full 12 months of outcome data. Four survivorship cards (GE, LUMN, KHC, M) are kept separate.
+4. **Frozen model.** Before running the expanded backtest, the model code was fingerprinted (`research/frozen_defaults.json`, SHA-256 of `engine.py` and `capm.py`, commit `b8d04ef`). `backtest.py` refuses to run if either file changes. No WACC, growth or terminal assumption was tuned after seeing results.
+
+### Validation
+
+- **Field-by-field against the filings.** `verify_filings.py` opens the actual 10-K/10-Q on sec.gov and reads the tagged numbers out of the document: **261 of 261 values match** across 37 companies; one value (WFC cash) is marked unverified because no filing link was stored for it. This includes a seeded random **22.7% sample of the new cards (25 of 110)** plus three extra financials (WFC, USB, SCHW) for the P/B inputs: 198 of 198 match.
+- **Identity check on every card.** The cover-page public float is compared with price × shares on the float date (ratio must be 0.3–1.3). 156 of 157 pass, 0 fail; NWSA could not be checked (no usable public float in its filing).
+- **Unit tests** for the DCF against a hand-calculated answer, Monte Carlo edge cases, and the P/B and DDM formulas (`backend/tests`, 14 tests).
+
+### Bugs the validation caught
+
+All logged with before/after/cause in `frontend/public/research/verification.json` (`fixes`):
+
+| Card | Field | Before | After | Cause |
+|---|---|---|---|---|
+| ORCL 2023-04-05 | Total debt | $0 | $91.8B | Oracle tags `LongTermDebt` = 0 and reports borrowings as notes payable, which were not in the tag list. |
+| ORCL 2023-04-05 | Cash + ST investments | $21.9B | $8.77B | Same bug: with no debt date found, cash came from an older balance sheet. |
+| META 2020-08-31 | Cash + ST investments | $11.4B | $58.2B | Meta has reported no debt line since 2013; the balance-sheet date was anchored on that last debt line, so cash and equity came from 2013. |
+| META 2020-08-31 | Shareholders' equity | $15.5B | $110.4B | Same stale-balance-sheet bug. |
+| COP 2018-10-08 | Diluted shares | 1,221,038 | 1,221,038,000 | The FY2017 10-K tagged shares without the "in thousands" scale. Caught by the identity check (float was 806× price × shares). |
+
+### Results (honest)
+
+From `frontend/public/research/backtest.json` (default ranges) and `backtest_capm.json` (CAPM WACC). A "hit" is when the model's undervalued/overvalued verdict matches whether the stock beat SPY over the next 12 months.
+
+| Rule (153 core cards) | Hits | Hit rate | 95% CI | p vs coin flip |
+|---|---|---|---|---|
+| Default DCF / P/B | 85/153 | 55.6% | 47.6–63.2% | 0.196 |
+| Always "won't beat SPY" | 84/153 | 54.9% | 47.0–62.6% | 0.258 |
+| Always "beats SPY" | 69/153 | 45.1% | 37.4–53.0% | 0.258 |
+| Momentum (last 12 months beat SPY) | 75/153 | 49.0% | 41.2–56.9% | 0.872 |
+| Peer multiples (EV/EBITDA) | 74/149 | 49.7% | 41.7–57.6% | 1.000 |
+| CAPM-WACC DCF (152 cards; NWSA has no beta) | 81/152 | 53.3% | 45.4–61.0% | 0.466 |
+
+- **The DCF is not distinguishable from a coin flip**, and it beats "always say it won't beat SPY" by one card. It called 122 of 153 stocks overvalued (median DCF value 41% below price); to be significant it would have needed at least 90 hits.
+- **Ranking doesn't help either.** Spearman correlation between DCF upside and next-year excess return: ρ = 0.03 (p = 0.75). Average excess return of "undervalued" minus "overvalued" picks: +5.2 points, Welch p = 0.49, permutation p = 0.42; dropping the single most extreme card (EQT) turns it to −0.3 points.
+- **An earlier "significant" finding did not replicate.** On the original 43 cards, the CAPM DCF's ranking looked significant (ρ = 0.35, p = 0.020). On the 109 new CAPM cards it was ρ = −0.04 (p = 0.71). That is what a chance finding looks like, and it is why the sample was expanded with the model frozen.
+- **No sector is significantly different from 50%** at about 14 cards each (default model; range 4/14 for Real Estate to 10/14 for Consumer Staples and Utilities). These are descriptive only.
+- **Under the game's Buy/Hold/Sell rules** (±5 points vs SPY), following the DCF scores 46.4%, always Sell 47.1%, always Buy 39.2%, random 33.3%.
+
+**Takeaway:** with public filings and generic assumptions, a DCF measures how far a price sits from "average" assumptions; it does not reliably predict one-year relative returns. That matches what an efficient market predicts, and it is a more useful lesson than a backtest tuned until it looks good.
+
+### Limitations
+
+- **Survivorship:** every core company is still listed today. Yahoo has no prices for SIVB, BBBY, FRC and other failures, so they can't be added. Four poorly performing survivors are tested separately (`backtest_all.json`: 88/157, 56.1%, p = 0.151).
+- **One-year horizon and overlapping windows:** 1,640 of 11,628 card pairs share part of their 12-month window, so the effective sample is smaller than 153.
+- **The FCF model breaks for some businesses:** 28 cards got a negative median fair value (utilities, REITs and energy names with heavy capex, plus a few growth companies). Learn offers a normalized-margin option with a warning; the backtest uses the frozen defaults.
+- **Judgement calls:** 5% equity risk premium; WACC floored at 5% (hit on 55 of 152 CAPM cards); beta uses fewer than 60 months for 2012–13 cards because price data starts in 2009.
+- **Peer groups** for multiples are small (same-sector companies from the deck).
+
+### Next steps
+
+- Longer horizons (3–5 years) and point-in-time index membership to reduce survivorship bias.
+- Analyst-consensus growth inputs instead of each company's own history.
+- Residual-income model for financials; a REIT model built on FFO.
 
 ---
 
@@ -40,6 +114,14 @@ cd backend && pip install -r requirements.txt && uvicorn main:app --reload --por
 cd frontend && npm install && npm run dev
 ```
 
+### No-server web version
+
+```bash
+./build_static.sh      # builds frontend/dist-static/ (engine runs in the browser)
+```
+
+Host `frontend/dist-static/` on any static server. Learn is limited to the pre-exported tickers in this mode.
+
 ### SEC contact header
 
 The SEC asks automated clients to identify themselves. Set your own name and email before heavy use:
@@ -67,6 +149,10 @@ export SEC_USER_AGENT="Your Name you@example.com"
 
 **Default ranges** come from the company's own history: min / median / max of past revenue growth and FCF margins. WACC defaults to 7–10% and terminal growth to 1.5–3%.
 
+**Financials model** (banks, insurers, brokers; not V or MA): justified P/B = (ROE − g) / (r − g) × book value per share, with ROE = net income ÷ average equity, r = CAPM cost of equity, and a Monte Carlo over ROE, g and r. A two-stage dividend discount model (first-stage growth = ROE × retention, clipped to 0–10%) is shown as a cross-check.
+
+**Sensitivity heatmap:** 5×5 grid of fair value per share, WACC × terminal growth (cost of equity × growth for P/B), ±1 point in 0.5-point steps, base case outlined, colored against the price. **Football field:** DCF/P-B p10–p90, peer EV/EBITDA and P/E implied ranges, and the 52-week range, with the price line.
+
 ## Data sources (`backend/data.py`)
 
 | What | Source |
@@ -93,20 +179,20 @@ Learn uses the same SEC pipeline as Play, so the two modes use the same definiti
 
 ```bash
 cd backend
-python build_dataset.py                          # random dates 2015–2023, seed 42
+python build_dataset.py                          # original 43-card build: random dates 2015–2023, seed 42
 python build_dataset.py --seed 7                 # a different set of dates
 python build_dataset.py --start 2016-01-01 --end 2022-12-31
 python build_dataset.py --fixed-date 2022-01-03  # one date for every card
 python build_dataset.py --validate-only          # re-check the existing file
 ```
 
-For each of ~48 large US companies across 10 sectors it picks a random trading day, then saves:
+For each company it picks a random trading day (the original 43 cards: 2015–2023; the expansion: 2012–2025, so every card has 12 months of outcome data), then saves:
 
 - **snapshot**: price, P/E, revenue growth, profit margin, debt-to-equity, FCF, trailing 12-month return, and the DCF inputs plus a few years of history. Each value carries its period-end date, filing date, XBRL tag and filing URL.
 - **reveal**: next-12-month total return for the stock and SPY, and the actual next-fiscal-year revenue growth.
 - name and sector, stored separately so they can be hidden.
 
-If a company's filings can't support a given date, the builder retries with another random date. If it still fails after 6 tries, the company is skipped and listed in `meta.skipped`. The shipped file has 43 companies plus 4 survivorship-bias cards (flagged `survivorship_card`). NVDA (custom capex tag in those years), GOOGL and V (multi-class share counts), XOM (re-registered under a new CIK; the old one is pinned but lacked share data) and NEE (capex tag) were skipped.
+If a company's filings can't support a given date, the builder retries with another random date. If it still fails after 6 tries, the company is skipped and listed in `meta.skipped`. The original build had 43 companies plus 4 survivorship-bias cards (flagged `survivorship_card`); `--expand` added 110 more (flagged `expansion_card`) for 157 in total. NVDA (custom capex tag in those years), GOOGL and V (multi-class share counts), XOM (re-registered under a new CIK; the old one is pinned but lacked share data) and NEE (capex tag) were skipped.
 
 ### Strict no-look-ahead rule
 
@@ -119,7 +205,7 @@ If a company's filings can't support a given date, the builder retries with anot
 | Page | Script (in `backend/`) | Output (`frontend/public/research/`) |
 |---|---|---|
 | Does the DCF work? | `python backtest.py` · `--wacc capm` · `--all` (adds survivorship cards) | `backtest*.json` |
-| How we verified the data | `python verify_filings.py` (opens the actual 10-K/10-Q on sec.gov) | `verification.json` |
+| How we verified the data | `python verify_filings.py` (opens the actual 10-K/10-Q on sec.gov) · `python identity_check.py` | `verification.json` |
 | Biases & limitations | `python research_stats.py` | `biases.json` |
 | How AI was used | (no script; reads the files above) | |
 
@@ -130,6 +216,9 @@ python build_dataset.py --keep-dates          # rebuild every card at its existi
 python build_dataset.py --add-survivorship    # append the GE / LUMN / KHC / M cards (random dates)
 python build_dataset.py --add-capm            # CAPM WACC steps + peer multiples per card (capm.py)
 python build_dataset.py --add-baselines ../frontend/public/research/backtest_capm_all.json
+python build_dataset.py --expand              # add cards to 14 per GICS sector, dates 2012–2025 (seeded)
+python identity_check.py                      # SEC public float vs price x shares, every card
+python freeze_defaults.py                     # fingerprint engine.py + capm.py before a backtest
 ```
 
 **CAPM WACC (`capm.py`)**: rf = 10-year Treasury yield on the date; beta = OLS of 60 monthly returns vs SPY ending on the date (range = beta ± 1 standard error); ERP = 5% (**an assumption**); Kd = interest expense ÷ debt, held between rf and rf + 6 points; tax = income tax ÷ pre-tax income (statutory rate if unusable); weights = market equity vs book debt. The WACC range is floored at 5% so it stays clear of terminal growth. **Multiples**: P/E and EV/EBITDA vs the median of same-sector peers on the same date (peers' own filings and prices).
@@ -148,11 +237,12 @@ python build_dataset.py --add-baselines ../frontend/public/research/backtest_cap
 cd backend && python -m pytest -q
 ```
 
-`tests/test_engine.py` checks:
+`tests/test_engine.py` (14 tests) checks:
 
 - a DCF with known inputs against a hand-calculated answer (30.50 per share, worked out in the file)
 - a Monte Carlo with zero-width ranges, which returns that same single value 10,000 times
 - invalid-draw resampling and the ordering of the sensitivity results
+- the justified P/B and two-stage DDM formulas against hand calculations
 
 ## Project layout
 
@@ -161,6 +251,10 @@ backend/
   engine.py          DCF, Monte Carlo, sensitivity, default ranges (pure numpy)
   data.py            yfinance + SEC EDGAR loading, field/date/source tracking
   build_dataset.py   builds + validates data/play_companies.json
+  capm.py            CAPM WACC, beta, peer multiples
+  backtest.py        backtest (refuses to run if the frozen model changed)
+  verify_filings.py  checks values against the actual SEC documents
+  identity_check.py  public-float sanity check on every card
   main.py            FastAPI app (also serves frontend/dist in prod mode)
   data/play_companies.json
   tests/test_engine.py
@@ -172,7 +266,9 @@ frontend/
   src/components/DcfPanel.jsx     shared DCF steps + run button (Learn and Analyze it)
   src/components/ResultsView.jsx  histogram, tornado, stats, step-by-step math
   src/components/SwipeCard.jsx    drag/swipe card with flip-to-reveal
-  src/components/Summary.jsx      10-card summary and patterns
+  src/components/Summary.jsx      10-card summary, you vs. the model
+  src/components/SensitivityGrid.jsx, FootballField.jsx, ScoreHistory.jsx
+  src/storage.js                  score storage interface (local; remote backend pluggable)
 start.sh                          one command to run everything
 ```
 
