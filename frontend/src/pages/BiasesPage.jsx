@@ -85,8 +85,8 @@ export default function BiasesPage() {
       <section className="panel">
         <h3>2. Survivorship bias: real, and only partly fixable</h3>
         <p>
-          <b>What it is:</b> testing only on companies that still exist. Every one of the {d.n_core} original cards is a large
-          company that is still listed today. Firms that went bankrupt, were acquired cheaply or shrank out of the index
+          <b>What it is:</b> testing only on companies that still exist. All {d.n_core} core cards ({d.n_original} original plus {d.n_expansion} added in the
+          expansion) are companies that are still listed today, because both lists were drawn from current index members. Firms that went bankrupt, were acquired cheaply or shrank out of the index
           never had a chance to be in the deck.
         </p>
         <p>
@@ -129,16 +129,21 @@ export default function BiasesPage() {
             <p>
               <b>Effect on the backtest:</b> with these cards the DCF's hit rate goes from {pct(core.dcf.rate)} ({core.dcf.hits}/{core.dcf.n})
               to {pct(s47.dcf.rate)} ({s47.dcf.hits}/{s47.dcf.n}), still not significant against a coin flip (p = {p3(s47.dcf.p_vs_coin)}).
-              The gap in average excess return between "undervalued" and "overvalued" grows from {pct(core.spread, 1, true)} to{" "}
-              {pct(s47.spread, 1, true)}, and the permutation test drops to p = {p3(s47.permutation_p)}, which looks significant.
+              The gap in average excess return between "undervalued" and "overvalued" goes from {pct(core.spread, 1, true)} to{" "}
+              {pct(s47.spread, 1, true)}, with permutation p = {p3(s47.permutation_p)}
+              {s47.permutation_p < 0.05 ? ", which looks significant." : ", not significant."}
             </p>
             <div className="callout">
-              <b>But it rests on one card.</b> Drop {s47.without_most_extreme.dropped} (DCF said "{s47.without_most_extreme.dropped_dcf_says}",
+              <b>{s47.permutation_p < 0.05 && s47.without_most_extreme.permutation_p >= 0.05 ? "But it rests on one card." : "One card moves it a lot."}</b> Drop {s47.without_most_extreme.dropped} (DCF said "{s47.without_most_extreme.dropped_dcf_says}",
               and the stock beat SPY by {pct(s47.without_most_extreme.dropped_excess, 1, true)}) and the gap falls to{" "}
               {pct(s47.without_most_extreme.spread, 1, true)} with permutation p = {p3(s47.without_most_extreme.permutation_p)}.
-              One random 12-month rebound in a company that lost{" "}
-              {pct(-(d.survivorship_cards.find((c) => c.ticker === s47.without_most_extreme.dropped) || { long_run: { stock_total_return: 0 } }).long_run.stock_total_return, 0)} over
-              the decade decides whether the result is "significant". We don't trust it either way.
+              {" "}{(() => {
+                const sc = d.survivorship_cards.find((c) => c.ticker === s47.without_most_extreme.dropped);
+                const shift = `${((s47.spread - s47.without_most_extreme.spread) * 100).toFixed(1)} percentage points`;
+                return sc
+                  ? <>One 12-month rebound in a company that returned {pct(sc.long_run.stock_total_return, 0, true)} over the decade shifts the gap by {shift}. </>
+                  : <>That single card shifts the gap by {shift}. </>;
+              })()}We don't trust it either way.
             </div>
           </>
         )}
@@ -157,39 +162,65 @@ export default function BiasesPage() {
             over 2015–2024, while the best company left in the deck, {lr.best.ticker}, returned {pct(lr.best.stock, 0, true)}.
           </p>
         )}
+        {d.expansion_meta?.skipped?.length > 0 && (
+          <p className="small muted">
+            The expansion skipped another {d.expansion_meta.skipped.length} candidates for the same kind of reason (no SEC ticker
+            match, no price history, a required field missing or an identity check failing):{" "}
+            {d.expansion_meta.skipped.map((x) => x.ticker).join(", ")}. Each reason is logged in the data file.
+          </p>
+        )}
       </section>
 
       <section className="panel">
-        <h3>3. Sector imbalance</h3>
+        <h3>3. Sector and year balance</h3>
         <div className="two-col">
           <div>
             <p>
-              The {d.n_core} original cards are spread unevenly. Information Technology has {d.sectors["Information Technology"] || 0},
-              while Energy, Financials and Utilities have {d.sectors["Energy"] || 0}, {d.sectors["Financials"] || 0} and{" "}
-              {d.sectors["Utilities"] || 0}. {missingSectors > 0 ? `${missingSectors} of the 11 sectors (Real Estate) has none.` : ""}
+              The original {d.n_original} cards were spread unevenly
+              ({Object.entries(d.sectors_original).map(([k, n]) => `${k} ${n}`).join(", ")}; Real Estate had none).
+              The expansion targeted {d.expansion_meta?.sector_target} cards in each of the 11 GICS sectors, so the
+              {" "}{d.n_core} core cards now run from {Math.min(...Object.values(d.sectors))} to {Math.max(...Object.values(d.sectors))} per sector.
             </p>
             <ul className="reasons small">
-              <li>Results mostly describe tech, consumer, health care and industrial companies. One energy card can't tell us
-                whether a DCF works for oil producers.</li>
               <li>Sectors move together. If a sector had a great year, several cards win or lose at once, which shrinks the
                 effective sample below {d.n_core}.</li>
-              <li>A per-sector hit rate is not meaningful at these sizes. With 1–9 cards per sector a single card moves the rate
-                by 11–100 points, so we don't report one.</li>
+              <li>Per-sector hit rates are now reported on <a href="#dcf-test">Does the DCF work?</a>, but with about
+                {" "}{Math.max(...Object.values(d.sectors))} cards each a single card moves a sector's rate by about
+                {" "}{Math.round(100 / Math.max(...Object.values(d.sectors)))} percentage points. They are descriptive, not evidence.</li>
+              <li>Model mix: {Object.entries(d.model_mix).map(([k, n]) => `${k} ${n}`).join(", ")}.</li>
             </ul>
             <p className="small muted">
-              Decision dates by year: {Object.entries(d.years).map(([y, n]) => `${y}: ${n}`).join(", ")}. 2020 has only{" "}
-              {d.years["2020"] || 0}, so the COVID crash is barely tested.
+              Decision dates ({d.decision_date_range[0]} to {d.decision_date_range[1]}) by year:{" "}
+              {Object.entries(d.years).map(([y, n]) => `${y}: ${n}`).join(", ")}. Before the expansion the deck covered only{" "}
+              {Object.keys(d.years_original)[0]}–{Object.keys(d.years_original).slice(-1)[0]}.
             </p>
           </div>
           <div className="chart"><SectorChart sectors={d.sectors} n={d.n_core} /></div>
         </div>
+        <details>
+          <summary className="small">Cards by sector and decision year</summary>
+          <div className="table-wrap">
+            <table className="data-table tiny-table">
+              <thead><tr><th>Sector</th>{Object.keys(d.years).map((y) => <th key={y} className="num">{y.slice(2)}</th>)}</tr></thead>
+              <tbody>
+                {Object.entries(d.sector_year).map(([sec, ys]) => (
+                  <tr key={sec}><td>{sec}</td>{Object.keys(d.years).map((y) => <td key={y} className="num">{ys[y] || ""}</td>)}</tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
       </section>
 
       <section className="panel">
-        <h3>4. Why a DCF is a poor fit for banks</h3>
+        <h3>4. Why a DCF is a poor fit for banks, and what the app does instead</h3>
         <p>
-          The deck's only Financials card is {d.financials_in_deck.map((f) => f.name).join(", ")}, a payments network rather than a
-          bank, so the backtest says nothing about banks. Learn mode lets you value one anyway, and it goes wrong for clear reasons:
+          The deck now has {d.financials_in_deck.length} Financials cards. {d.financials_in_deck.filter((f) => f.model === "financials").length} of
+          them (banks, insurers, brokers) are valued with a justified price-to-book model, P/B = (ROE − g) / (r − g), with a two-stage
+          dividend-discount model as a cross-check:{" "}
+          {d.financials_in_deck.filter((f) => f.model === "financials").map((f) => f.ticker).join(", ")}.
+          {" "}{d.financials_in_deck.filter((f) => f.model !== "financials").map((f) => f.ticker).join(", ")} {d.financials_in_deck.filter((f) => f.model !== "financials").length === 1 ? "is a payment network and keeps" : "are payment networks and keep"} the FCF DCF.
+          The regular FCF DCF goes wrong for banks for clear reasons:
         </p>
         <ul className="reasons">
           <li><b>Debt is the raw material, not financing.</b> A bank borrows (deposits, bonds) in order to lend. Subtracting
@@ -200,9 +231,9 @@ export default function BiasesPage() {
             {bank && <> The SEC data has no FCF for {bank.ticker}; Learn falls back to Yahoo, which shows {money(bank.yahoo_fcf)} for
               the year ending {bank.yahoo_fcf_date}, on revenue of {money(bank.revenue)}. Projecting that forward would give a negative
               value, which tells you the model doesn't fit, not that the bank is worthless.</>}</li>
-          <li><b>What analysts use instead:</b> price-to-book or price-to-tangible-book against return on equity, a
-            dividend-discount model, or a residual-income (excess return on equity) model. All of these start from equity and
-            the cost of equity, not from FCF and WACC.</li>
+          <li><b>What analysts use instead</b> (and what the app now uses): price-to-book against return on equity and a
+            dividend-discount model. Both start from equity and the cost of equity, not from FCF and WACC. The P/B inputs are
+            book value, net income and dividends from the same SEC filings; ROE is net income over average equity.</li>
         </ul>
         {bank && bank.notes.length > 0 && (
           <p className="small muted">Learn shows this warning for {bank.ticker}: "{bank.notes.join(" ")}"</p>
@@ -218,6 +249,12 @@ export default function BiasesPage() {
             part of their 12-month window, so outcomes are correlated and the true sample is smaller than it looks.</li>
           <li><b>Default assumptions come from each company's own history,</b> so a company with a few bad years (negative FCF)
             gets a low or negative fair value even if those years were investments.</li>
+          <li><b>REITs.</b> Property purchases and development are reported under several different XBRL tags. The app adds
+            the two most common ones to capex, but a REIT's FCF still depends on which tag it used, so treat REIT DCFs with care.
+            Learn mode offers a "normalized margin" option (the median of the last five years) when recent FCF is negative,
+            with a warning that it is an assumption.</li>
+          <li><b>Shorter beta history for early cards.</b> Price data starts in 2009, so for 2012–13 cards the CAPM beta uses
+            fewer than the usual 60 monthly returns (at least 24 are required).</li>
           <li><b>Data definitions.</b> Debt excludes leases and shares are diluted weighted-average shares; both are explained
             on <a href="#verify">How we verified the data</a>.</li>
         </ul>

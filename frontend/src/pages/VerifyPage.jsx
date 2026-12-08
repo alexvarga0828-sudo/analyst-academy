@@ -137,6 +137,29 @@ export default function VerifyPage() {
         </p>
       </div>
 
+      {(s.new_card_sample || s.identity_check) && (
+        <section className="panel">
+          <h3>Checking the expanded deck</h3>
+          {s.new_card_sample && (
+            <p className="small">
+              <b>Random sample of new cards.</b> Of the {s.new_card_sample.new_cards} cards added in the expansion, a seeded random
+              {" "}{pct(s.new_card_sample.share, 0)} sample ({s.new_card_sample.sampled} cards, seed {s.new_card_sample.seed}) was checked
+              field by field against the filings, plus {s.new_card_sample.financials_extra.length} extra financials cards for the
+              P/B inputs ({s.new_card_sample.financials_extra.join(", ")}): {s.new_card_sample.matches} of {s.new_card_sample.values_checked} values
+              match. Sampled: {s.new_card_sample.tickers.join(", ")}.
+            </p>
+          )}
+          {s.identity_check && (
+            <p className="small">
+              <b>Identity check on every card.</b> {s.identity_check.rule}. {s.identity_check.ok} of {s.identity_check.cards} cards pass
+              {s.identity_check.mismatch.length ? `, ${s.identity_check.mismatch.length} fail (${s.identity_check.mismatch.join(", ")})` : ", none fail"}
+              {s.identity_check.unverified.length ? `, and ${s.identity_check.unverified.join(", ")} could not be checked (the filing reports no usable public float)` : ""}.
+              It caught one real error, listed under "Bugs this check caught" below.
+            </p>
+          )}
+        </section>
+      )}
+
       <section className="panel">
         <h3>Field-by-field comparison</h3>
         <div className="chips" style={{ marginBottom: 10 }}>
@@ -176,7 +199,7 @@ export default function VerifyPage() {
           </table>
         </div>
         <p className="small muted">
-          After the fixes we rebuilt all 43 cards at their original decision dates; no other card changed, the no-look-ahead
+          After the fixes we rebuilt the affected cards at their original decision dates; no other card changed, the no-look-ahead
           check still passes, and the "Does the DCF work?" backtest was re-run on the corrected data.
         </p>
       </section>

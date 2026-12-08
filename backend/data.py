@@ -138,7 +138,9 @@ OCF_TAGS = ["NetCashProvidedByUsedInOperatingActivities",
             "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"]
 CAPEX_TAGS = ["PaymentsToAcquirePropertyPlantAndEquipment",
               "PaymentsToAcquireProductiveAssets",
-              "PaymentsToAcquirePropertyPlantAndEquipmentAndOtherProductiveAssets"]
+              "PaymentsToAcquirePropertyPlantAndEquipmentAndOtherProductiveAssets",
+              # REIT development / improvement lines last, so they only fill gaps
+              "PaymentsToDevelopRealEstateAssets", "PaymentsForCapitalImprovements"]
 EPS_TAGS = ["EarningsPerShareDiluted", "EarningsPerShareBasicAndDiluted"]
 SHARES_TAGS = ["WeightedAverageNumberOfDilutedSharesOutstanding",
                "WeightedAverageNumberOfShareOutstandingBasicAndDiluted"]
@@ -161,6 +163,8 @@ LTD_NONCURRENT_TAGS = ["LongTermDebtNoncurrent", "LongTermDebtAndCapitalLeaseObl
 LTD_CURRENT_TAGS = ["LongTermDebtCurrent", "LongTermDebtAndCapitalLeaseObligationsCurrent",
                     "DebtCurrent", "NotesPayableCurrent"]
 STD_TAGS = ["ShortTermBorrowings", "CommercialPaper"]
+BANK_REVENUE_TAGS = ["RevenuesNetOfInterestExpense", "InterestAndDividendIncomeOperating",
+                     "RealEstateRevenueNet", "OperatingLeasesIncomeStatementLeaseRevenue"]
 DIVIDEND_TAGS = ["PaymentsOfDividendsCommonStock", "PaymentsOfDividends",
                  "DividendsCommonStockCash", "DividendsCommonStock", "DividendsCash"]
 
@@ -270,6 +274,10 @@ def sec_fundamentals(ticker: str, before: Optional[date] = None,
     facts = sec_company_facts(cik)
 
     rev = annual_series(facts, REVENUE_TAGS, before, combine="max")
+    if not rev:
+        # Banks often tag no "Revenues" line; fall back to their total
+        # revenue lines (only used when the standard tags are missing).
+        rev = annual_series(facts, BANK_REVENUE_TAGS, before, combine="max")
     ni = annual_series(facts, NET_INCOME_TAGS, before)
     ocf = annual_series(facts, OCF_TAGS, before)
     capex = annual_series(facts, CAPEX_TAGS, before)
@@ -335,6 +343,19 @@ def sec_fundamentals(ticker: str, before: Optional[date] = None,
                         "Operating cash flow - capital expenditures")
     f["eps_diluted"] = _sec_field(near(eps, last_end), cik, "Diluted EPS")
     f["shares"] = _sec_field(near(shs, last_end), cik, "Diluted weighted-average shares")
+    # Scale check: a few filers tagged the share count without its "in
+    # thousands" scale (ConocoPhillips FY2017: 1,221,038). Compare with the
+    # cover-page shares outstanding; a ~1000x gap is a missing scale.
+    cover = None
+    for u in facts.get("facts", {}).get("dei", {}).get("EntityCommonStockSharesOutstanding", {}).get("units", {}).values():
+        for x in _known_before(u, before):
+            if cover is None or x["filed"] > cover["filed"]:
+                cover = x
+    sv = f["shares"]["value"]
+    if sv and cover and cover["val"] and 300 < cover["val"] / sv < 3000:
+        f["shares"]["value"] = sv * 1000
+        f["shares"]["detail"] += (f" x 1000: filed as {sv:,} without its thousands scale "
+                                  f"(cover page reports {cover['val']:,} shares outstanding)")
 
     # ---- balance sheet: latest filing (10-K or 10-Q) before the date ----
     # Total debt = long-term debt (incl. current portion) + short-term
@@ -574,6 +595,15 @@ def load_current(ticker: str) -> dict:
     except Exception as e:
         notes.append(f"Yahoo price unavailable ({type(e).__name__}).")
     fields["price"] = field(price_val, date=price_date, source=YF_SOURCE, detail="Last close")
+    try:
+        y1 = t.history(period="1y", auto_adjust=False)["Close"]
+        if len(y1):
+            fields["high_52w"] = field(float(y1.max()), date=y1.index[-1], source=YF_SOURCE,
+                                       detail="Highest close in the last 52 weeks")
+            fields["low_52w"] = field(float(y1.min()), date=y1.index[-1], source=YF_SOURCE,
+                                      detail="Lowest close in the last 52 weeks")
+    except Exception as e:
+        notes.append(f"Yahoo 52-week range unavailable ({type(e).__name__}).")
 
     history.sort(key=lambda h: h["end"])
     growth_hist = [b["revenue"] / a["revenue"] - 1 for a, b in zip(history, history[1:])

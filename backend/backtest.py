@@ -65,6 +65,36 @@ def dcf_inputs(card: dict, wacc_mode: str):
     }
 
 
+def fin_inputs(card: dict):
+    """Inputs for the financials (P/B + DDM) model: book value per share,
+    dividends per share, payout, ROE history, CAPM cost of equity."""
+    s = card["snapshot"]
+    f = s["fields"]
+    eq, sh = f["equity"]["value"], f["shares"]["value"]
+    if not eq or eq <= 0 or not sh:
+        raise LookupError("no positive book equity")
+    roe, payout = data.roe_payout_history(s["history"])
+    ke = (s.get("capm") or {}).get("ke_range")
+    dv = (f.get("dividends") or {}).get("value")
+    return {"bvps": eq / sh, "dps": dv / sh if dv else None,
+            "payout": float(np.median(payout)) if payout else None,
+            "price": f["price"]["value"],
+            "ranges": {k: {x: v[x] for x in ("low", "mode", "high")}
+                       for k, v in engine.default_ranges_financials(roe, ke).items()},
+            "ke_source": "CAPM" if ke else "generic fallback"}
+
+
+def group_stats(rows, key):
+    out = {}
+    for g in sorted({key(r) for r in rows}):
+        sub = [r for r in rows if key(r) == g]
+        h = hit_stats([r["dcf_says"] == "undervalued" for r in sub], [r["beat_spy"] for r in sub])
+        h["n_beat_spy"] = sum(r["beat_spy"] for r in sub)
+        h["n_undervalued"] = sum(r["dcf_says"] == "undervalued" for r in sub)
+        out[str(g)] = h
+    return out
+
+
 def wilson(k, n, z=1.96):
     p = k / n
     d = 1 + z * z / n
@@ -117,19 +147,27 @@ def excess_tests(rows):
 
 
 def run(wacc_mode="default", out_name=None, seed=0, include_added=False):
+    frozen = check_frozen()
     ds = data.load_play_dataset()
     if not include_added:  # the original 43 cards; survivorship cards are reported separately
         ds["companies"] = [c for c in ds["companies"] if not c.get("survivorship_card")]
-    spy = data.price_history("SPY", start="2013-06-01")
+    spy = data.price_history("SPY", start="2010-06-01")
     rows, skipped = [], []
     for c in ds["companies"]:
+        model = "financials" if engine.uses_financials_model(c["ticker"], c["sector"]) else "dcf"
         try:
-            x = dcf_inputs(c, wacc_mode)
-        except LookupError as e:
-            skipped.append({"ticker": c["ticker"], "reason": str(e)})
+            if model == "financials":
+                x = fin_inputs(c)
+                res = engine.monte_carlo_financials(x["bvps"], x["dps"], x["payout"], x["price"], x["ranges"],
+                                                    n=N_SIMS, seed=seed + c["id"])
+                x["debt_missing"] = False
+            else:
+                x = dcf_inputs(c, wacc_mode)
+                res = engine.monte_carlo(x["revenue"], x["net_debt"], x["shares"], x["price"], x["ranges"],
+                                         n=N_SIMS, seed=seed + c["id"])
+        except (LookupError, ValueError) as e:
+            skipped.append({"ticker": c["ticker"], "id": c["id"], "reason": str(e)})
             continue
-        res = engine.monte_carlo(x["revenue"], x["net_debt"], x["shares"], x["price"], x["ranges"],
-                                 n=N_SIMS, seed=seed + c["id"])
         d = data._to_date(c["decision_date"])
         spy_trailing = data.total_return(spy, d - timedelta(days=365), d)  # known on the decision date
         stock_trailing = c["snapshot"]["fields"]["trailing_12m_return"]["value"]
@@ -138,13 +176,17 @@ def run(wacc_mode="default", out_name=None, seed=0, include_added=False):
             "id": c["id"], "ticker": c["ticker"], "name": c["name"], "sector": c["sector"],
             "decision_date": c["decision_date"],
             "survivorship_card": bool(c.get("survivorship_card")),
+            "expansion_card": bool(c.get("expansion_card")),
+            "model": model,
+            "ke_range": x["ranges"].get("cost_of_equity"),
+            "ddm_median": (res.get("ddm") or {}).get("median"),
             "price": x["price"],
             "dcf_median": res["median"], "dcf_p10": res["p10"], "dcf_p90": res["p90"],
             "base_value": res["base_value"],
             "prob_undervalued": res["prob_undervalued"],
             "upside": res["median"] / x["price"] - 1,
             "skipped_draws": res["skipped_draws"],
-            "wacc_range": x["ranges"]["wacc"],
+            "wacc_range": x["ranges"].get("wacc"),
             "debt_missing": x["debt_missing"],
             "dcf_says": "undervalued" if res["prob_undervalued"] > 0.5 else "overvalued",
             "stock_return": c["reveal"]["stock_return_12m"],
@@ -207,13 +249,28 @@ def run(wacc_mode="default", out_name=None, seed=0, include_added=False):
     game["random_expected"] = 1 / 3
     game["correct_call_mix"] = {k: sum(r["correct_game_call"] == k for r in rows) for k in ("buy", "hold", "sell")}
 
+    original = [r for r in rows if not r["expansion_card"] and not r["survivorship_card"]]
     summary = {
+        "frozen_defaults": frozen,
+        "by_sector": group_stats(rows, lambda r: r["sector"]),
+        "by_year": group_stats(rows, lambda r: r["decision_date"][:4]),
+        "by_model": group_stats(rows, lambda r: r["model"]),
+        "original_cards": hit_stats([r["dcf_says"] == "undervalued" for r in original],
+                                    [r["beat_spy"] for r in original]) if original else None,
+        "original_cards_tests": excess_tests(original) if len(original) > 3 else None,
+        "expansion_cards_tests": excess_tests([r for r in rows if r["expansion_card"]])
+        if sum(r["expansion_card"] for r in rows) > 3 else None,
+        "expansion_cards": hit_stats([r["dcf_says"] == "undervalued" for r in rows if r["expansion_card"]],
+                                     [r["beat_spy"] for r in rows if r["expansion_card"]])
+        if any(r["expansion_card"] for r in rows) else None,
+        "decision_date_range": [min(r["decision_date"] for r in rows), max(r["decision_date"] for r in rows)],
         "wacc_mode": wacc_mode,
         "includes_survivorship_cards": include_added,
         "n": n,
         "skipped": skipped,
-        "rule": "DCF says 'undervalued' when P(fair value > decision-date price) > 50% over 10,000 simulations "
-                "with the app's default ranges; a hit is when that matches whether the stock beat SPY over the next 12 months.",
+        "rule": "The model says 'undervalued' when P(fair value > decision-date price) > 50% over 10,000 simulations "
+                "with the app's frozen default ranges (FCF DCF; justified P/B for Financials except V and MA); "
+                "a hit is when that matches whether the stock beat SPY over the next 12 months.",
         "dcf": hit_stats(dcf_pred, beat),
         "always_beats_spy": hit_stats([True] * n, beat),
         "never_beats_spy": hit_stats([False] * n, beat),
@@ -238,14 +295,15 @@ def run(wacc_mode="default", out_name=None, seed=0, include_added=False):
         "game_rules": game,
     }
     if wacc_mode == "capm":
-        caps = [by_id[r["id"]]["snapshot"]["capm"] for r in rows]
+        caps = [by_id[r["id"]]["snapshot"]["capm"] for r in rows if r["model"] == "dcf"]
         summary["capm_stats"] = {
             "median_wacc": float(np.median([cp["wacc"] for cp in caps])),
             "min_wacc": float(min(cp["wacc"] for cp in caps)), "max_wacc": float(max(cp["wacc"] for cp in caps)),
             "below_7pct": sum(cp["wacc"] < 0.07 for cp in caps),
             "rf_min": float(min(cp["rf"]["value"] for cp in caps)), "rf_max": float(max(cp["rf"]["value"] for cp in caps)),
             "median_beta": float(np.median([cp["beta"]["value"] for cp in caps])),
-            "floored": [r["ticker"] for r, cp in zip(rows, caps) if any("floored" in n for n in cp.get("notes", []))],
+            "floored": [r["ticker"] for r, cp in zip([r for r in rows if r["model"] == "dcf"], caps)
+                        if any("WACC range floored" in n for n in cp.get("notes", []))],
         }
     mrows = [r for r in rows if r["multiples_says"] is not None]
     if mrows:

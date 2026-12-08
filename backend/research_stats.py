@@ -43,6 +43,13 @@ def main() -> int:
 
     sectors = Counter(c["sector"] for c in core)
     years = Counter(c["decision_date"][:4] for c in core)
+    original = [c for c in core if not c.get("expansion_card")]
+    expansion = [c for c in core if c.get("expansion_card")]
+    sector_year = {sec: dict(sorted(Counter(c["decision_date"][:4] for c in core if c["sector"] == sec).items()))
+                   for sec in sorted(sectors)}
+    import engine
+    model_mix = Counter("financials (P/B)" if engine.uses_financials_model(c["ticker"], c["sector"]) else "FCF DCF"
+                        for c in core)
 
     # Did the failed companies have price data? (They are what survivorship removes.)
     failed = []
@@ -57,10 +64,10 @@ def main() -> int:
              "decision_date": c["decision_date"], "long_run": c["long_run"],
              "excess_12m": c["reveal"]["excess_return"]} for c in extra]
 
-    # How did the 43 core companies do over the same 2015-2024 window?
+    # How did the original 43 core companies do over the same 2015-2024 window?
     spy = data.price_history("SPY", start="2014-06-01", end="2025-01-15")
     core_lr = []
-    for c in core:
+    for c in original:
         try:
             p = data.price_history(c["ticker"], start="2014-06-01", end="2025-01-15")
             s0 = max(date(2015, 1, 2), p.index[0].date())
@@ -87,7 +94,8 @@ def main() -> int:
                 "revenue": f["revenue"]["value"], "total_debt": f["total_debt"]["value"],
                 "total_debt_detail": f["total_debt"]["detail"], "cash": f["cash"]["value"],
                 "notes": jpm.get("notes", [])}
-    fin_cards = [{"ticker": c["ticker"], "name": c["name"]} for c in core if c["sector"] == "Financials"]
+    fin_cards = [{"ticker": c["ticker"], "name": c["name"], "model": "financials" if engine.uses_financials_model(
+        c["ticker"], c["sector"]) else "dcf"} for c in core if c["sector"] == "Financials"]
 
     skipped = []
     for x in ds["meta"].get("skipped", []):
@@ -103,7 +111,13 @@ def main() -> int:
     out = {"look_ahead": look_ahead, "sectors": dict(sectors.most_common()), "years": dict(sorted(years.items())),
            "n_core": len(core), "survivorship_cards": surv, "failed_companies": failed,
            "core_long_run": core_long_run, "bank": bank, "financials_in_deck": fin_cards,
-           "skipped_when_building": skipped}
+           "skipped_when_building": skipped,
+           "n_original": len(original), "n_expansion": len(expansion),
+           "sectors_original": dict(Counter(c["sector"] for c in original).most_common()),
+           "years_original": dict(sorted(Counter(c["decision_date"][:4] for c in original).items())),
+           "sector_year": sector_year, "model_mix": dict(model_mix),
+           "expansion_meta": {k: v for k, v in ds["meta"].get("expansion", {}).items()},
+           "decision_date_range": [min(c["decision_date"] for c in core), max(c["decision_date"] for c in core)]}
     OUT.write_text(json.dumps(out, indent=1, default=str))
     print(json.dumps({k: v for k, v in out.items() if k not in ("failed_companies",)}, indent=1, default=str)[:3000])
     return 0

@@ -1,36 +1,42 @@
 {
  "look_ahead": {
-  "cards": 47,
-  "values_checked": 795,
-  "history_rows_checked": 280,
+  "cards": 157,
+  "values_checked": 3075,
+  "history_rows_checked": 917,
   "violations": [],
-  "min_days_filing_before_decision": 5,
-  "median_days": 147
+  "min_days_filing_before_decision": 2,
+  "median_days": 146
  },
  "sectors": {
-  "Information Technology": 9,
-  "Consumer Discretionary": 6,
-  "Consumer Staples": 6,
-  "Health Care": 6,
-  "Industrials": 6,
-  "Communication Services": 5,
-  "Materials": 2,
-  "Energy": 1,
-  "Financials": 1,
-  "Utilities": 1
+  "Information Technology": 14,
+  "Consumer Discretionary": 14,
+  "Consumer Staples": 14,
+  "Health Care": 14,
+  "Industrials": 14,
+  "Energy": 14,
+  "Financials": 14,
+  "Utilities": 14,
+  "Materials": 14,
+  "Real Estate": 14,
+  "Communication Services": 13
  },
  "years": {
-  "2015": 2,
-  "2016": 7,
-  "2017": 4,
-  "2018": 4,
-  "2019": 4,
-  "2020": 2,
-  "2021": 8,
-  "2022": 6,
-  "2023": 6
+  "2012": 9,
+  "2013": 6,
+  "2014": 10,
+  "2015": 11,
+  "2016": 14,
+  "2017": 14,
+  "2018": 11,
+  "2019": 6,
+  "2020": 11,
+  "2021": 16,
+  "2022": 16,
+  "2023": 12,
+  "2024": 8,
+  "2025": 9
  },
- "n_core": 43,
+ "n_core": 153,
  "survivorship_cards": [
   {
    "id": 44,
@@ -128,15 +134,15 @@
   "worst": {
    "ticker": "INTC",
    "start": "2015-01-02",
-   "stock": -0.28127063352198434,
-   "spy": 2.39573670811038
+   "stock": -0.28127068266326516,
+   "spy": 2.395736653638468
   },
-  "spy_2015_2024": 2.39573670811038,
+  "spy_2015_2024": 2.395736653638468,
   "best": {
    "ticker": "NFLX",
    "start": "2015-01-02",
    "stock": 16.88055350663282,
-   "spy": 2.39573670811038
+   "spy": 2.395736653638468
   }
  },
  "bank": {
@@ -158,34 +164,409 @@
  "financials_in_deck": [
   {
    "ticker": "MA",
-   "name": "Mastercard"
+   "name": "Mastercard",
+   "model": "dcf"
+  },
+  {
+   "ticker": "JPM",
+   "name": "JPMorgan Chase",
+   "model": "financials"
+  },
+  {
+   "ticker": "BAC",
+   "name": "Bank of America",
+   "model": "financials"
+  },
+  {
+   "ticker": "WFC",
+   "name": "Wells Fargo",
+   "model": "financials"
+  },
+  {
+   "ticker": "C",
+   "name": "Citigroup",
+   "model": "financials"
+  },
+  {
+   "ticker": "GS",
+   "name": "Goldman Sachs",
+   "model": "financials"
+  },
+  {
+   "ticker": "MS",
+   "name": "Morgan Stanley",
+   "model": "financials"
+  },
+  {
+   "ticker": "USB",
+   "name": "U.S. Bancorp",
+   "model": "financials"
+  },
+  {
+   "ticker": "PNC",
+   "name": "PNC Financial",
+   "model": "financials"
+  },
+  {
+   "ticker": "TFC",
+   "name": "Truist Financial",
+   "model": "financials"
+  },
+  {
+   "ticker": "SCHW",
+   "name": "Charles Schwab",
+   "model": "financials"
+  },
+  {
+   "ticker": "MET",
+   "name": "MetLife",
+   "model": "financials"
+  },
+  {
+   "ticker": "PRU",
+   "name": "Prudential Financial",
+   "model": "financials"
+  },
+  {
+   "ticker": "AIG",
+   "name": "AIG",
+   "model": "financials"
   }
  ],
  "skipped_when_building": [
   {
    "ticker": "NVDA",
    "reason": "missing fcf before 2016-07-25",
-   "return_2015_2024": 276.9504371408006
+   "return_2015_2024": 276.9504715756856
   },
   {
    "ticker": "GOOGL",
    "reason": "missing shares before 2017-08-10",
-   "return_2015_2024": 6.175383119771693
+   "return_2015_2024": 6.1753836415803205
   },
   {
    "ticker": "XOM",
    "reason": "missing shares before 2020-02-25",
-   "return_2015_2024": 0.7915636706949611
+   "return_2015_2024": 0.7915630650536096
   },
   {
    "ticker": "V",
    "reason": "missing shares before 2022-01-18",
-   "return_2015_2024": 4.1158492351759515
+   "return_2015_2024": 4.115848273227879
   },
   {
    "ticker": "NEE",
    "reason": "missing fcf before 2015-07-07",
-   "return_2015_2024": 2.4703693130227196
+   "return_2015_2024": 2.470370385252369
   }
+ ],
+ "n_original": 43,
+ "n_expansion": 110,
+ "sectors_original": {
+  "Information Technology": 9,
+  "Consumer Discretionary": 6,
+  "Consumer Staples": 6,
+  "Health Care": 6,
+  "Industrials": 6,
+  "Communication Services": 5,
+  "Materials": 2,
+  "Energy": 1,
+  "Financials": 1,
+  "Utilities": 1
+ },
+ "years_original": {
+  "2015": 2,
+  "2016": 7,
+  "2017": 4,
+  "2018": 4,
+  "2019": 4,
+  "2020": 2,
+  "2021": 8,
+  "2022": 6,
+  "2023": 6
+ },
+ "sector_year": {
+  "Communication Services": {
+   "2014": 1,
+   "2015": 1,
+   "2017": 1,
+   "2018": 1,
+   "2020": 2,
+   "2021": 3,
+   "2022": 1,
+   "2023": 1,
+   "2024": 1,
+   "2025": 1
+  },
+  "Consumer Discretionary": {
+   "2012": 1,
+   "2013": 1,
+   "2014": 1,
+   "2015": 1,
+   "2016": 1,
+   "2017": 2,
+   "2019": 1,
+   "2020": 1,
+   "2021": 1,
+   "2022": 3,
+   "2023": 1
+  },
+  "Consumer Staples": {
+   "2012": 1,
+   "2013": 1,
+   "2015": 2,
+   "2016": 2,
+   "2017": 1,
+   "2018": 1,
+   "2020": 1,
+   "2021": 1,
+   "2022": 1,
+   "2023": 1,
+   "2024": 1,
+   "2025": 1
+  },
+  "Energy": {
+   "2013": 1,
+   "2014": 2,
+   "2016": 1,
+   "2017": 2,
+   "2018": 1,
+   "2019": 1,
+   "2020": 1,
+   "2021": 1,
+   "2022": 1,
+   "2023": 1,
+   "2024": 1,
+   "2025": 1
+  },
+  "Financials": {
+   "2012": 1,
+   "2013": 1,
+   "2014": 1,
+   "2015": 1,
+   "2016": 1,
+   "2017": 1,
+   "2018": 1,
+   "2020": 1,
+   "2021": 2,
+   "2022": 1,
+   "2023": 1,
+   "2024": 1,
+   "2025": 1
+  },
+  "Health Care": {
+   "2012": 1,
+   "2013": 1,
+   "2014": 1,
+   "2016": 1,
+   "2017": 2,
+   "2018": 2,
+   "2019": 1,
+   "2020": 1,
+   "2021": 1,
+   "2022": 1,
+   "2023": 1,
+   "2025": 1
+  },
+  "Industrials": {
+   "2012": 1,
+   "2014": 1,
+   "2015": 1,
+   "2016": 3,
+   "2017": 1,
+   "2018": 2,
+   "2019": 2,
+   "2020": 1,
+   "2021": 1,
+   "2022": 1
+  },
+  "Information Technology": {
+   "2012": 1,
+   "2014": 1,
+   "2015": 1,
+   "2016": 2,
+   "2021": 3,
+   "2022": 3,
+   "2023": 2,
+   "2024": 1
+  },
+  "Materials": {
+   "2012": 1,
+   "2014": 1,
+   "2015": 1,
+   "2016": 1,
+   "2017": 2,
+   "2018": 1,
+   "2020": 1,
+   "2021": 1,
+   "2022": 1,
+   "2023": 2,
+   "2024": 1,
+   "2025": 1
+  },
+  "Real Estate": {
+   "2012": 1,
+   "2015": 2,
+   "2016": 1,
+   "2017": 1,
+   "2018": 1,
+   "2019": 1,
+   "2020": 1,
+   "2021": 1,
+   "2022": 1,
+   "2023": 1,
+   "2024": 1,
+   "2025": 2
+  },
+  "Utilities": {
+   "2012": 1,
+   "2013": 1,
+   "2014": 1,
+   "2015": 1,
+   "2016": 1,
+   "2017": 1,
+   "2018": 1,
+   "2020": 1,
+   "2021": 1,
+   "2022": 2,
+   "2023": 1,
+   "2024": 1,
+   "2025": 1
+  }
+ },
+ "model_mix": {
+  "FCF DCF": 140,
+  "financials (P/B)": 13
+ },
+ "expansion_meta": {
+  "built_at": "2026-12-08T00:58:56+00:00",
+  "seed": 2026,
+  "decision_date_range": [
+   "2012-01-03",
+   "2025-11-28"
+  ],
+  "sector_target": 14,
+  "skipped": [
+   {
+    "ticker": "EA",
+    "sector": "Communication Services",
+    "reason": "EA not found in the SEC ticker list"
+   },
+   {
+    "ticker": "IPG",
+    "sector": "Communication Services",
+    "reason": "prices: No price history for IPG"
+   },
+   {
+    "ticker": "FOXA",
+    "sector": "Communication Services",
+    "reason": "No annual revenue in SEC filings for FOXA"
+   },
+   {
+    "ticker": "LLY",
+    "sector": "Health Care",
+    "reason": "missing fcf before 2017-09-06"
+   },
+   {
+    "ticker": "MDT",
+    "sector": "Health Care",
+    "reason": "No annual revenue in SEC filings for MDT"
+   },
+   {
+    "ticker": "CI",
+    "sector": "Health Care",
+    "reason": "missing fcf before 2022-05-13"
+   },
+   {
+    "ticker": "EOG",
+    "sector": "Energy",
+    "reason": "missing fcf before 2019-11-04"
+   },
+   {
+    "ticker": "PSX",
+    "sector": "Energy",
+    "reason": "missing fcf before 2025-03-11"
+   },
+   {
+    "ticker": "VLO",
+    "sector": "Energy",
+    "reason": "No annual revenue in SEC filings for VLO"
+   },
+   {
+    "ticker": "BKR",
+    "sector": "Energy",
+    "reason": "missing shares before 2020-11-27"
+   },
+   {
+    "ticker": "APA",
+    "sector": "Energy",
+    "reason": "No annual revenue in SEC filings for APA"
+   },
+   {
+    "ticker": "FANG",
+    "sector": "Energy",
+    "reason": "missing fcf before 2020-06-15"
+   },
+   {
+    "ticker": "CTRA",
+    "sector": "Energy",
+    "reason": "prices: No price history for CTRA"
+   },
+   {
+    "ticker": "BK",
+    "sector": "Financials",
+    "reason": "prices: No price history for BK"
+   },
+   {
+    "ticker": "WEC",
+    "sector": "Utilities",
+    "reason": "No annual revenue in SEC filings for WEC"
+   },
+   {
+    "ticker": "DTE",
+    "sector": "Utilities",
+    "reason": "missing fcf before 2025-03-03"
+   },
+   {
+    "ticker": "O",
+    "sector": "Real Estate",
+    "reason": "latest annual report (2011-12-31) is stale for 2017-02-02"
+   },
+   {
+    "ticker": "AVB",
+    "sector": "Real Estate",
+    "reason": "AVB not found in the SEC ticker list"
+   },
+   {
+    "ticker": "EQR",
+    "sector": "Real Estate",
+    "reason": "EQR not found in the SEC ticker list"
+   },
+   {
+    "ticker": "ESS",
+    "sector": "Real Estate",
+    "reason": "missing fcf before 2018-11-07"
+   },
+   {
+    "ticker": "MAA",
+    "sector": "Real Estate",
+    "reason": "latest annual report (2012-12-31) is stale for 2018-07-26"
+   },
+   {
+    "ticker": "TRGP",
+    "sector": "Energy",
+    "reason": "No annual revenue in SEC filings for TRGP"
+   },
+   {
+    "ticker": "LNG",
+    "sector": "Energy",
+    "reason": "missing fcf before 2013-10-14"
+   }
+  ],
+  "method": "Companies tried in listed order per sector until the sector has SECTOR_TARGET non-survivorship cards; decision years assigned round-robin from a seeded shuffle of 2012-2025, day random within the year."
+ },
+ "decision_date_range": [
+  "2012-04-02",
+  "2025-10-28"
  ]
 }

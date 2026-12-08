@@ -4,6 +4,7 @@ import { api } from "../api.js";
 import DcfPanel from "../components/DcfPanel.jsx";
 import SwipeCard from "../components/SwipeCard.jsx";
 import Summary from "../components/Summary.jsx";
+import { useResearch } from "../components/research.js";
 
 const ROUNDS = 10;
 
@@ -23,6 +24,8 @@ function saveBlind(v) {
 }
 
 export default function PlayPage({ go }) {
+  const bt = useResearch("backtest");
+  const dr = bt.data?.summary?.decision_date_range;
   const [phase, setPhase] = useState("intro"); // intro | loading | playing | summary
   const [blind, setBlind] = useState(loadBlind);
   const [deck, setDeck] = useState([]);
@@ -153,7 +156,7 @@ export default function PlayPage({ go }) {
         <div className="page-head">
           <h1>Play: Swipe Cards</h1>
           <p className="lead">
-            Each card is a real large US company on a <b>secret date between 2015 and 2023</b>. You only see what an
+            Each card is a real large US company on a <b>secret date{dr ? ` between ${dr[0].slice(0, 4)} and ${dr[1].slice(0, 4)}` : ""}</b>. You only see what an
             investor knew that day. Decide whether it beat the market over the next 12 months.
           </p>
         </div>

@@ -105,9 +105,13 @@ def build_card(card_id, ticker, sector, cik, name, decision: date, spy: pd.DataF
     rev_date = _d(f["revenue"]["date"])
     if (decision - rev_date).days > MAX_STALENESS_DAYS:
         raise LookupError(f"latest annual report ({rev_date}) is stale for {decision}")
-    for k in ("revenue", "fcf", "shares"):
+    import engine
+    fin_model = engine.uses_financials_model(ticker, sector)
+    for k in (("revenue", "shares", "equity") if fin_model else ("revenue", "fcf", "shares")):
         if f[k]["value"] is None:
             raise LookupError(f"missing {k} before {decision}")
+    if fin_model and f["equity"]["value"] <= 0:
+        raise LookupError("non-positive book equity")
 
     # ---- price on the decision date (raw quote, so it matches the share
     #      count and EPS that were reported at the time) ----
@@ -122,6 +126,14 @@ def build_card(card_id, ticker, sector, cik, name, decision: date, spy: pd.DataF
     f["pe"] = data._derived(price / eps if eps and eps > 0 else None, [f["price"], f["eps_diluted"]],
                             "Price / diluted EPS of the latest fiscal year"
                             + (" (n/m: EPS <= 0)" if eps is not None and eps <= 0 else ""))
+
+    # 52-week range of the quoted price up to the decision date (football field).
+    win = prices[(prices.index > pd.Timestamp(decision - timedelta(days=365)))
+                 & (prices.index <= pd.Timestamp(decision))]["raw_close"]
+    f["high_52w"] = data.field(float(win.max()), date=decision, source=data.YF_SOURCE,
+                               detail="Highest close in the 52 weeks to the decision date")
+    f["low_52w"] = data.field(float(win.min()), date=decision, source=data.YF_SOURCE,
+                              detail="Lowest close in the 52 weeks to the decision date")
 
     start_12m = decision - timedelta(days=365)
     tr = data.total_return(prices, start_12m, decision)
@@ -154,7 +166,7 @@ def build_card(card_id, ticker, sector, cik, name, decision: date, spy: pd.DataF
     snapshot_keys = ["price", "pe", "revenue_growth", "profit_margin", "debt_to_equity", "fcf",
                      "trailing_12m_return", "revenue", "revenue_prev", "net_income",
                      "operating_cash_flow", "capex", "eps_diluted", "shares", "total_debt",
-                     "cash", "equity"]
+                     "cash", "equity", "dividends", "high_52w", "low_52w"]
     return {
         "id": card_id,
         "ticker": ticker,
@@ -237,6 +249,8 @@ def main(argv=None):
                     help="add CAPM/WACC steps and peer multiples to every card in --out")
     ap.add_argument("--add-survivorship", action="store_true",
                     help="append the SURVIVORSHIP cards (random dates) to --out")
+    ap.add_argument("--expand", action="store_true",
+                    help="add expansion cards (all 11 sectors, 2012-2025) to --out")
     ap.add_argument("--keep-dates", action="store_true",
                     help="rebuild every card in --out at its existing decision date")
     args = ap.parse_args(argv)
@@ -245,6 +259,8 @@ def main(argv=None):
         ds = json.loads(open(args.out).read())
         return report(validate(ds), len(ds["companies"]))
 
+    if args.expand:
+        return expand(args.out)
     if args.keep_dates:
         return rebuild_keep_dates(args.out)
     if args.add_baselines:
@@ -327,7 +343,8 @@ SURVIVORSHIP = [
 def add_survivorship_cards(path, seed=4242, start="2015-01-01", end="2023-12-31") -> int:
     ds = json.loads(open(path).read())
     ds["companies"] = [c for c in ds["companies"] if not c.get("survivorship_card")]
-    rng = random.Random(seed)
+    n_prior = sum(1 for c in ds["companies"] if c.get("expansion_card"))
+    rng = random.Random(seed + n_prior)
     s, e = _d(start), _d(end)
     spy = data.price_history("SPY", start=str(s - timedelta(days=400)), end=str(e + timedelta(days=380)))
     added = []
@@ -432,6 +449,146 @@ def rebuild_keep_dates(path) -> int:
     print(f"Rebuilt {len(out)} cards at their existing dates. Changed fields:")
     print("\n".join(changes) if changes else "  none")
     return report(validate(ds), len(out))
+
+
+# --------------------------------------------------------------------------
+# Expansion: more companies, all 11 GICS sectors, decision dates 2012-2025
+# --------------------------------------------------------------------------
+# Candidates are large US companies that are STILL LISTED (Yahoo Finance has
+# no prices for delisted tickers), so the expansion keeps the survivorship
+# bias of the original deck; see biases.json. Each sector is filled up to
+# SECTOR_TARGET cards (original + new) in the order listed; a candidate that
+# fails (missing data, too-short history) is skipped and logged.
+EXPANSION = {
+    "Information Technology": ["AMD", "AVGO", "CRM", "ACN", "INTU", "AMAT", "MU", "ADI"],
+    "Communication Services": ["T", "TMUS", "CHTR", "EA", "TTWO", "OMC", "IPG", "NWSA", "LYV", "MTCH", "FOXA"],
+    "Consumer Discretionary": ["TJX", "BKNG", "ROST", "YUM", "CMG", "ORLY", "AZO", "MAR", "GM", "F", "EBAY", "HLT"],
+    "Consumer Staples": ["CL", "KMB", "GIS", "MDLZ", "MO", "PM", "KR", "SYY", "HSY", "CLX", "STZ"],
+    "Health Care": ["LLY", "ABBV", "BMY", "TMO", "DHR", "MDT", "CVS", "CI", "GILD", "ISRG", "SYK", "BDX"],
+    "Industrials": ["GD", "LMT", "RTX", "NOC", "UNP", "CSX", "FDX", "EMR", "ETN", "ITW", "WM", "NSC"],
+    "Energy": ["COP", "EOG", "SLB", "OXY", "PSX", "MPC", "VLO", "HAL", "KMI", "WMB", "OKE", "DVN", "BKR",
+               "APA", "FANG", "CTRA", "EQT", "TRGP", "LNG", "NOV", "MUR", "HP"],
+    "Financials": ["JPM", "BAC", "WFC", "C", "GS", "MS", "USB", "PNC", "TFC", "SCHW", "BK", "MET", "PRU",
+                   "AIG", "TRV", "ALL", "CB", "AXP", "BLK", "MMC"],
+    "Utilities": ["SO", "D", "AEP", "EXC", "SRE", "XEL", "ED", "PEG", "WEC", "ES", "DTE", "ETR", "AEE",
+                  "PPL", "CMS", "FE"],
+    "Materials": ["ECL", "NUE", "FCX", "NEM", "PPG", "IP", "VMC", "MLM", "ALB", "CF", "MOS", "BALL",
+                  "PKG", "IFF"],
+    "Real Estate": ["PLD", "AMT", "CCI", "EQIX", "SPG", "PSA", "O", "WELL", "AVB", "EQR", "DLR", "VTR",
+                    "ESS", "MAA", "ARE", "BXP", "KIM", "IRM", "EXR", "UDR", "HST", "REG", "FRT", "CPT"],
+}
+SECTOR_TARGET = 14
+EXPAND_START, EXPAND_END = date(2012, 1, 3), date(2025, 11, 28)  # full 12 months forward for every card
+MAX_PEERS = 8
+
+
+def all_companies(ds=None) -> list:
+    """COMPANIES plus every expansion candidate (used to pick peers)."""
+    out = list(COMPANIES)
+    have = {t for t, *_ in out}
+    for sector, tickers in EXPANSION.items():
+        out += [(t, sector, None, t) for t in tickers if t not in have]
+    return out
+
+
+def peer_universe(ticker, sector, seed):
+    """Up to MAX_PEERS same-sector peers, chosen at random (seeded) so every
+    card has a peer group of similar size. capm.peer_list also appends the
+    sector's EXTRA_PEERS, so those are left out here to avoid duplicates."""
+    import capm
+    extra = {t for t, _ in capm.EXTRA_PEERS.get(sector, [])} - {ticker}
+    pool = [c for c in all_companies() if c[1] == sector and c[0] != ticker and c[0] not in extra]
+    random.Random(seed).shuffle(pool)
+    return pool[:max(0, MAX_PEERS - len(extra))]
+
+
+def expand(path, seed=2026) -> int:
+    import capm
+    ds = json.loads(open(path).read())
+    # Re-running keeps existing expansion cards and only tops sectors up with
+    # candidates not tried yet (so earlier cards never change).
+    have = {c["ticker"] for c in ds["companies"]}
+    tried = {x["ticker"] for x in ds["meta"].get("expansion", {}).get("skipped", [])}
+    prior_log = list(ds["meta"].get("expansion", {}).get("skipped", []))
+    counts = {}
+    for c in ds["companies"]:
+        if not c.get("survivorship_card"):
+            counts[c["sector"]] = counts.get(c["sector"], 0) + 1
+    rng = random.Random(seed)
+    spy = data.price_history("SPY", start="2010-06-01", end=None)
+    years = list(range(EXPAND_START.year, EXPAND_END.year + 1))
+    log = prior_log
+    next_id = max(c["id"] for c in ds["companies"]) + 1
+    for sector, tickers in EXPANSION.items():
+        yr = years[:]
+        random.Random(f"{seed}-{sector}").shuffle(yr)
+        k = sum(1 for c in ds["companies"] if c.get("expansion_card") and c["sector"] == sector)
+        for t in tickers:
+            if counts.get(sector, 0) >= SECTOR_TARGET:
+                break
+            if t in have or t in tried:
+                continue
+            year = yr[k % len(yr)]
+            lo = max(date(year, 1, 1), EXPAND_START)
+            hi = min(date(year, 12, 31), EXPAND_END)
+            try:
+                prices = data.price_history(t, start="2010-06-01", end=None)
+            except Exception as e:
+                log.append({"ticker": t, "sector": sector, "reason": f"prices: {e}"})
+                print(f"  skip {t}: prices {e}")
+                continue
+            card, err = None, None
+            for _ in range(5):
+                raw = lo + timedelta(days=rng.randrange((hi - lo).days + 1))
+                d = trading_day_on_or_after(spy.index, raw)
+                if d > EXPAND_END:
+                    continue
+                try:
+                    card = build_card(next_id, t, sector, data.SEC_CIK_OVERRIDES.get(t), t, d, spy, prices)
+                    break
+                except Exception as e:
+                    err = e
+            if not card:
+                log.append({"ticker": t, "sector": sector, "reason": str(err)})
+                print(f"  skip {t} ({year}): {err}")
+                continue
+            card["name"] = card["sec_name"].title() if card["name"] == t else card["name"]
+            card["expansion_card"] = True
+            dd = _d(card["decision_date"])
+            f = card["snapshot"]["fields"]
+            try:
+                card["snapshot"]["capm"] = capm.wacc_block(t, card["cik"], dd, f["price"]["value"],
+                                                           f["shares"]["value"], f["total_debt"]["value"])
+            except Exception as e:
+                card["snapshot"]["capm"] = {"wacc": None, "wacc_range": None, "error": str(e)}
+            try:
+                card["snapshot"]["multiples"] = capm.multiples_block(
+                    t, card["cik"], sector, dd, peer_universe(t, sector, next_id))
+            except Exception as e:
+                card["snapshot"]["multiples"] = {"own": None, "peers": [], "error": str(e)}
+            ds["companies"].append(card)
+            have.add(t)
+            counts[sector] = counts.get(sector, 0) + 1
+            next_id += 1
+            k += 1
+            r = card["reveal"]
+            print(f"  #{card['id']:>3} {t:<5} {sector[:14]:<14} {card['decision_date']} "
+                  f"stock {r['stock_return_12m']:+.1%} SPY {r['spy_return_12m']:+.1%}", flush=True)
+            with open(path, "w") as fh:  # save as we go (long run)
+                json.dump(ds, fh, indent=1, default=str)
+    ds["meta"]["count"] = len(ds["companies"])
+    ds["meta"]["expansion"] = {
+        "built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "seed": seed,
+        "decision_date_range": [EXPAND_START.isoformat(), EXPAND_END.isoformat()],
+        "sector_target": SECTOR_TARGET, "skipped": log,
+        "method": "Companies tried in listed order per sector until the sector has SECTOR_TARGET "
+                  "non-survivorship cards; decision years assigned round-robin from a seeded shuffle "
+                  "of 2012-2025, day random within the year.",
+    }
+    with open(path, "w") as fh:
+        json.dump(ds, fh, indent=1, default=str)
+    print("Sector counts:", counts)
+    return report(validate(ds), len(ds["companies"]))
 
 
 def report(violations, n) -> int:

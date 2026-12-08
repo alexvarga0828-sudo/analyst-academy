@@ -2,6 +2,7 @@ import React from "react";
 import Plot from "../components/Plot.jsx";
 import { useResearch } from "../components/research.js";
 import { pct, price } from "../format.js";
+import SectorYearStats from "../components/SectorYearStats.jsx";
 
 const NAVY = "#0b2545";
 const GRAY = "#9aa6b8";
@@ -153,23 +154,23 @@ function CapmAndMultiples({ base }) {
             </tbody>
           </table></div>
           <p className="small">
-            CAPM removes most of the pessimism (the median card goes from {pct(base.median_upside, 0, true)} to {pct(c.median_upside, 0, true)}),
+            CAPM {Math.abs(c.median_upside) < Math.abs(base.median_upside) ? "reduces the pessimism" : "does not reduce the pessimism"} (the median card goes from {pct(base.median_upside, 0, true)} to {pct(c.median_upside, 0, true)}),
             because the 10-year Treasury yield on these dates ran from {pct(c.capm_stats.rf_min, 2)} to {pct(c.capm_stats.rf_max, 2)} and the
             median beta was {c.capm_stats.median_beta.toFixed(2)}, which puts the median CAPM WACC at {pct(c.capm_stats.median_wacc, 2)}{" "}
             ({c.capm_stats.below_7pct} of {c.n} below 7%). The rank correlation between DCF
             upside and next-year excess return {c.spearman_p < 0.05 ? <>becomes significant (p = {p3(c.spearman_p)})</> : <>is p = {p3(c.spearman_p)}</>}
-            {fr && <>, and stays at p = {p3(fr.spearman_p)} without {fr.dropped}</>}. The hit rate itself is still not
-            distinguishable from a coin flip.
+            {fr && <> (p = {p3(fr.spearman_p)} without {fr.dropped})</>}. The hit rate itself is {c.dcf.p_vs_coin < 0.05 ? "significantly different from" : "still not distinguishable from"} a
+            coin flip.
           </p>
           <p className="small callout callout-warn">
-            <b>A judgement call is doing real work.</b> On {c.capm_stats.floored.length} of {c.n} cards
-            ({c.capm_stats.floored.join(", ")}) the CAPM range dipped below 5%, too close to the 1.5–3% terminal growth for the
+            <b>A judgement call is doing real work.</b> On {c.capm_stats.floored.length} of {c.n} cards the CAPM range dipped below 5%, too close to the 1.5–3% terminal growth for the
             model to behave, so we floored it at 5%. Without that floor those fair values would be much higher.
+            <span className="tiny muted"> Floored: {c.capm_stats.floored.join(", ")}.</span>
           </p>
           <p className="small callout callout-warn">
-            <b>Be careful with that p-value.</b> We ran four setups and several tests on each. With that many tries, one
-            p ≈ {p3(c.spearman_p)} is not surprising by chance alone, and the gap in average returns (perm. p {p3(c.permutation_p)}) is
-            not significant. Read it as "CAPM makes the DCF's ranking a bit more sensible", not "the DCF predicts returns".
+            <b>Many tests, few cards.</b> We ran four setups and several tests on each, so one p below 0.05 would not be
+            surprising by chance alone. Here the rank correlation has p = {p3(c.spearman_p)} and the gap in average returns has
+            perm. p = {p3(c.permutation_p)}{c.spearman_p >= 0.05 && c.permutation_p >= 0.05 ? ": neither is significant." : "."} See the out-of-sample check below for whether the earlier 43-card result held up.
           </p>
         </div>
         <div style={{ marginTop: 18 }}>
@@ -196,6 +197,55 @@ function CapmAndMultiples({ base }) {
           </p>
         </div>
       </div>
+    </section>
+  );
+}
+
+function OutOfSample({ s }) {
+  const { data } = useResearch("backtest_capm");
+  if (!s.original_cards || !s.expansion_cards) return null;
+  const c = data?.summary;
+  const rows = [
+    ["Default DCF, original 43", s.original_cards, s.original_cards_tests],
+    ["Default DCF, new cards", s.expansion_cards, s.expansion_cards_tests],
+    ...(c?.original_cards ? [["CAPM DCF, original 43", c.original_cards, c.original_cards_tests],
+      ["CAPM DCF, new cards", c.expansion_cards, c.expansion_cards_tests]] : []),
+  ];
+  const held = c?.original_cards_tests && c?.expansion_cards_tests;
+  return (
+    <section className="panel">
+      <h3>Out-of-sample check: did the first 43 cards' result hold up?</h3>
+      <p className="small">
+        The first version of this page used 43 cards. The new cards were picked by a fixed rule (sector targets, years spread
+        2012–2025, seeded order) after the model was frozen, so they are a fair test of anything the first 43 suggested.
+      </p>
+      <div className="table-wrap"><table className="data-table">
+        <thead><tr><th>Sample</th><th className="num">Hits</th><th className="num">Hit rate</th><th className="num">p vs coin</th><th className="num">Spearman ρ (p)</th></tr></thead>
+        <tbody>
+          {rows.map(([label, h, t]) => (
+            <tr key={label}>
+              <td>{label}</td>
+              <td className="num">{h.hits}/{h.n}</td>
+              <td className="num">{pct(h.rate)}</td>
+              <td className="num">{p3(h.p_vs_coin)}</td>
+              <td className="num">{t ? `${t.spearman_rho.toFixed(2)} (${p3(t.spearman_p)})` : "—"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table></div>
+      {held && (
+        <p className="small">
+          {c.original_cards_tests.spearman_p < 0.05 && c.expansion_cards_tests.spearman_p >= 0.05 ? (
+            <>On the original 43 cards the CAPM DCF's ranking was significantly related to next-year excess return
+            (ρ = {c.original_cards_tests.spearman_rho.toFixed(2)}, p = {p3(c.original_cards_tests.spearman_p)}). On the {c.expansion_cards_tests.n} new
+            cards it was not (ρ = {c.expansion_cards_tests.spearman_rho.toFixed(2)}, p = {p3(c.expansion_cards_tests.spearman_p)}). <b>The earlier
+            result did not replicate</b>, which is what you would expect if it was a chance finding.</>
+          ) : (
+            <>Rank correlation on the new cards: default ρ = {s.expansion_cards_tests.spearman_rho.toFixed(2)} (p = {p3(s.expansion_cards_tests.spearman_p)}),
+            CAPM ρ = {c.expansion_cards_tests.spearman_rho.toFixed(2)} (p = {p3(c.expansion_cards_tests.spearman_p)}).</>
+          )}
+        </p>
+      )}
     </section>
   );
 }
@@ -230,8 +280,15 @@ export default function DcfTestPage() {
         <h1>Does the DCF work?</h1>
         <p className="lead">
           We ran the app's own "Analyze it" DCF, with its default assumptions, on all {s.n} Play cards using only data filed
-          before each decision date. Then we checked whether its verdict matched what the stock actually did against SPY over the next 12 months.
+          before each decision date ({s.decision_date_range?.[0]} to {s.decision_date_range?.[1]}). Then we checked whether its verdict
+          matched what the stock actually did against SPY over the next 12 months.
         </p>
+        {s.frozen_defaults && (
+          <p className="small muted">
+            Model defaults were frozen at commit <code>{s.frozen_defaults.model_commit.slice(0, 7)}</code> before the deck was expanded
+            from 43 to {s.n} cards; the backtest refuses to run if the model code changes. Nothing was tuned to improve this result.
+          </p>
+        )}
       </div>
       <Verdict s={s} />
 
@@ -266,6 +323,9 @@ export default function DcfTestPage() {
         </div>
       </section>
 
+      <SectorYearStats s={s} />
+      <OutOfSample s={s} />
+
       <div className="two-col">
         <section className="panel">
           <h3>Average excess return by DCF verdict</h3>
@@ -278,9 +338,10 @@ export default function DcfTestPage() {
             </tbody>
           </table></div>
           <p className="small">
-            The "undervalued" picks did better on average, which is the right direction. But the gap is not statistically
-            significant: Welch t-test p = {p3(s.welch_p)}, permutation test p = {p3(s.permutation_p)}. Only{" "}
-            {s.n_undervalued} cards were in the undervalued group, so a single stock can swing its average.
+            The "undervalued" picks did {s.spread > 0 ? "better" : "worse"} on average{s.spread > 0 ? ", which is the right direction" : ""}.
+            {s.welch_p < 0.05 ? " The gap is statistically significant" : " But the gap is not statistically significant"}: Welch t-test p = {p3(s.welch_p)}, permutation test p = {p3(s.permutation_p)}. Only{" "}
+            {s.n_undervalued} cards were in the undervalued group, so a single stock can swing its average
+            {s.without_most_extreme && <> (without {s.without_most_extreme.dropped} the gap is {pct(s.without_most_extreme.spread, 1, true)})</>}.
           </p>
         </section>
         <section className="panel">
@@ -303,7 +364,7 @@ export default function DcfTestPage() {
       </section>
 
       <section className="panel">
-        <h3>Why the result is weak: likely reasons</h3>
+        <h3>{s.dcf.p_vs_coin < 0.05 ? "Caveats" : "Why the result is weak: likely reasons"}</h3>
         <ol className="small reasons">
           <li>
             <b>Systematic pessimism from the default ranges.</b> The median card's DCF value was {pct(s.median_upside, 0, true)} vs its price.
@@ -325,7 +386,8 @@ export default function DcfTestPage() {
           <li>
             <b>The model breaks for some business types.</b> {negFair.length} card(s) got a <em>negative</em> median fair value
             ({negFair.map((r) => r.ticker).join(", ")}) because recent free cash flow was negative or thin (heavy investment, a utility's
-            capex, an energy downturn). A constant-margin FCF model can't value those sensibly.
+            capex, an energy downturn, a REIT whose property spending sits in capex). A constant-margin FCF model can't value those
+            sensibly. Banks, insurers and brokers now use the justified P/B model instead ({s.by_model?.financials?.n ?? 0} cards).
           </li>
         </ol>
       </section>

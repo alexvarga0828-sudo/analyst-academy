@@ -43,6 +43,7 @@ CACHE = ROOT / "cache" / "filings"
 # mandatory for large filers (fiscal periods ending after 2019-06-15).
 SAMPLE = ["AAPL", "META", "AMZN", "WMT", "AMGN", "CVX", "DUK", "MA"]
 TOLERANCE = 0.001
+NEW_SAMPLE_SHARE, NEW_SAMPLE_SEED = 0.22, 440
 CIK_OVERRIDES = {"XOM": 34088}  # 0.1%: anything larger is a mismatch
 
 _get_last = [0.0]
@@ -165,24 +166,85 @@ def compare(app_value, filing_value):
     return diff, (diff is not None and abs(diff) <= TOLERANCE)
 
 
+def instance_document(index_url: str):
+    """URL of the XBRL instance (EX-101.INS) attached to a filing, if any."""
+    page = fetch(index_url)
+    for row in re.findall(r"<tr[^>]*>(.*?)</tr>", page, re.S):
+        cells = [re.sub(r"<[^>]+>", " ", c).strip() for c in re.findall(r"<td[^>]*>(.*?)</td>", row, re.S)]
+        hrefs = re.findall(r'href="([^"]+)"', row)
+        if hrefs and any(c in ("EX-101.INS", "XML") for c in cells) and hrefs[0].endswith(".xml") \
+                and ("EX-101.INS" in cells or "_htm.xml" in hrefs[0]):
+            return "https://www.sec.gov" + hrefs[0]
+    return None
+
+
+_IFACT = re.compile(r"<(us-gaap|dei):(\w+)\b([^>]*?)>([^<]*)</\1:\2>", re.S)
+
+
+def parse_instance(doc: str):
+    """Same output as parse_inline_xbrl, from a classic XBRL instance file
+    (filings before inline XBRL). Values there are already in full units."""
+    contexts = {}
+    for cid, body in _CTX.findall(doc):
+        inst = re.search(r"<(?:\w+:)?instant>\s*([\d-]+)", body)
+        start = re.search(r"<(?:\w+:)?startDate>\s*([\d-]+)", body)
+        end = re.search(r"<(?:\w+:)?endDate>\s*([\d-]+)", body)
+        contexts[cid] = {"instant": inst.group(1) if inst else None, "start": start.group(1) if start else None,
+                         "end": end.group(1) if end else None,
+                         "dimensions": bool(re.search(r"(?:explicitMember|typedMember)", body))}
+    facts = []
+    for ns, name, attrs, text in _IFACT.findall(doc):
+        a = dict(_ATTR.findall(attrs))
+        try:
+            num = float(text.strip())
+        except ValueError:
+            continue
+        facts.append({"name": f"{ns}:{name}", "context": a.get("contextRef"), "value": num,
+                      "printed": text.strip(), "scale": 0})
+    return contexts, facts
+
+
 class Doc:
-    """One filing: index URL -> parsed primary document (cached per run)."""
+    """One filing: index URL -> parsed document (cached per run). Inline XBRL
+    in the primary document when there is one; otherwise the classic XBRL
+    instance attached to the filing (EX-101.INS)."""
     _cache: dict = {}
 
     def __init__(self, index_url):
         if index_url not in Doc._cache:
             form, url = primary_document(index_url)
             raw = fetch(url)
-            Doc._cache[index_url] = (form, url, parse_inline_xbrl(raw))
+            parsed, kind = parse_inline_xbrl(raw), "inline XBRL"
+            if not parsed[1]:
+                ins = instance_document(index_url)
+                if ins:
+                    url, parsed, kind = ins, parse_instance(fetch(ins)), "XBRL instance (EX-101.INS)"
+            Doc._cache[index_url] = (form, url, parsed, kind)
         self.index_url = index_url
-        self.form, self.url, self.parsed = Doc._cache[index_url]
+        self.form, self.url, self.parsed, self.kind = Doc._cache[index_url]
+
+    def find(self, concept, period_end, duration):
+        """Look in the primary document first; if the number is not there
+        (e.g. a bank that puts its statements in an exhibit), look in the
+        XBRL instance extracted from the whole filing."""
+        f = find_fact(self.parsed, concept, period_end, duration)
+        if f or self.kind != "inline XBRL":
+            return f, self.kind
+        key = ("ins", self.index_url)
+        if key not in Doc._cache:
+            ins = instance_document(self.index_url)
+            Doc._cache[key] = parse_instance(fetch(ins)) if ins else None
+        if Doc._cache[key] is None:
+            return None, self.kind
+        f = find_fact(Doc._cache[key], concept, period_end, duration)
+        return f, "XBRL instance extracted from the filing (exhibit)"
 
 
 def tags_in(detail: str) -> list[str]:
     return re.findall(r"us-gaap:(\w+)", detail or "")
 
 
-def check_simple(fl, label, duration=True):
+def check_simple(fl, label, duration=True, absolute=False):
     """A value the app took straight from one tagged line item."""
     row = {"field": label, "app_value": fl.get("value"), "period": fl.get("date"),
            "concept": ", ".join(tags_in(fl.get("detail"))), "filing_url": fl.get("url")}
@@ -190,12 +252,13 @@ def check_simple(fl, label, duration=True):
     if not fl.get("url") or not tags:
         return {**row, "status": "unverified", "note": "no filing link stored for this value"}
     doc = Doc(fl["url"])
-    row.update(form=doc.form, document_url=doc.url)
-    f = find_fact(doc.parsed, "us-gaap:" + tags[0], fl["date"], duration)
+    row.update(form=doc.form, document_url=doc.url, read_from=doc.kind)
+    f, kind = doc.find("us-gaap:" + tags[0], fl["date"], duration)
+    row["read_from"] = kind
     if not f:
         return {**row, "status": "unverified",
-                "note": "number not found as inline XBRL in this document"}
-    diff, ok = compare(fl["value"], f["value"])
+                "note": f"number not found in this filing's {doc.kind}"}
+    diff, ok = compare(fl["value"], abs(f["value"]) if absolute else f["value"])
     return {**row, "filing_value": f["value"], "printed": f["printed"] + scale_word(f["scale"]),
             "pct_diff": diff, "match": ok, "status": "checked"}
 
@@ -209,7 +272,7 @@ def check_sum(fl, label):
         # The app says "no debt on the latest balance sheet": confirm that
         # none of the debt line items appear in that filing for that date.
         doc = Doc(fl["url"])
-        row.update(form=doc.form, document_url=doc.url, concept="(none reported)")
+        row.update(form=doc.form, document_url=doc.url, concept="(none reported)", read_from=doc.kind)
         found = [t for t in data.LTD_TOTAL_TAGS + data.LTD_NONCURRENT_TAGS + data.LTD_CURRENT_TAGS
                  + data.STD_TAGS if find_fact(doc.parsed, "us-gaap:" + t, fl["date"], False)]
         if found:
@@ -220,13 +283,14 @@ def check_sum(fl, label):
     if not fl.get("url") or not tags:
         return {**row, "status": "unverified", "note": "no filing link stored for this value"}
     doc = Doc(fl["url"])
-    row.update(form=doc.form, document_url=doc.url)
+    row.update(form=doc.form, document_url=doc.url, read_from=doc.kind)
     parts, printed = [], []
     for t in tags:
-        f = find_fact(doc.parsed, "us-gaap:" + t, fl["date"], duration=False)
+        f, kind = doc.find("us-gaap:" + t, fl["date"], False)
+        row["read_from"] = kind
         if not f:
             return {**row, "status": "unverified",
-                    "note": f"{t} at {fl['date']} not found as inline XBRL in this document"}
+                    "note": f"{t} at {fl['date']} not found in this filing's {doc.kind}"}
         parts.append(f["value"])
         printed.append(f"{t} {f['printed']}{scale_word(f['scale'])}")
     total = sum(parts)
@@ -255,8 +319,16 @@ def check_fcf(fields):
 def check_card(card) -> dict:
     f = card["snapshot"]["fields"]
     rows = [check_simple(f["revenue"], "Revenue")]
-    ocf, capex, fcf = check_fcf(f)
-    rows += [ocf, capex, fcf]
+    if f["fcf"].get("value") is not None:
+        ocf, capex, fcf = check_fcf(f)
+        rows += [ocf, capex, fcf]
+    import engine
+    if engine.uses_financials_model(card["ticker"], card["sector"]):
+        # The P/B + DDM model's inputs
+        rows.append(check_simple(f["equity"], "Shareholders' equity", duration=False))
+        rows.append(check_simple(f["net_income"], "Net income"))
+        if (f.get("dividends") or {}).get("value") is not None:
+            rows.append(check_simple(f["dividends"], "Dividends paid", absolute=True))
     rows.append(check_simple(f["shares"], "Diluted weighted-average shares"))
     rows.append(check_sum(f["total_debt"], "Total debt"))
     rows.append(check_sum(f["cash"], "Cash + short-term investments"))
@@ -274,13 +346,14 @@ def check_card(card) -> dict:
                     "app_value": f["shares"]["value"], "filing_value": cov["value"],
                     "printed": cov["printed"] + scale_word(cov["scale"]),
                     "period": ctx["instant"] or ctx["end"], "pct_diff": diff, "match": None,
-                    "status": "info", "form": doc.form, "document_url": doc.url,
+                    "status": "info", "form": doc.form, "document_url": doc.url, "read_from": doc.kind,
                     "note": "Different measure: the app uses diluted weighted-average shares "
                             "for the year, the cover page counts basic shares on one later date."}
     if info:
         rows.append(info)
     return {"id": card["id"], "ticker": card["ticker"], "name": card["name"],
-            "sector": card["sector"], "decision_date": card["decision_date"], "rows": rows}
+            "sector": card["sector"], "decision_date": card["decision_date"],
+            "expansion_card": bool(card.get("expansion_card")), "rows": rows}
 
 
 def oracle_latest() -> dict:
@@ -423,6 +496,14 @@ FIXES = [
     {"ticker": "META", "field": "Shareholders' equity", "card_date": "2020-08-31",
      "before": 15470000000, "after": 110447000000,
      "cause": "Same 2013 balance-sheet bug.", "fix": "Same fix."},
+    {"ticker": "COP", "field": "Diluted shares", "card_date": "2018-10-08",
+     "before": 1221038, "after": 1221038000,
+     "cause": "ConocoPhillips' FY2017 10-K tagged weighted-average diluted shares as 1,221,038 without the "
+              "'in thousands' scale. Found by the identity check: public float on the cover page was 806x "
+              "Yahoo price x shares. After the fix the ratio is 0.81, in line with other cards.",
+     "fix": "Pipeline rule: if cover-page shares outstanding are 300-3000x the diluted share count, multiply "
+            "by 1000 and say so in the field's detail. Rebuilt the COP card (CAPM WACC 5.3% -> 8.6%, since "
+            "equity value had been understated)."},
 ]
 
 
@@ -433,6 +514,25 @@ def main(argv=None) -> int:
     for t in SAMPLE + ["ORCL"]:
         print(f"Checking {t} ...")
         results.append(check_card(cards[t]))
+    # A seeded random sample of at least 20% of the expansion cards
+    import math
+    import random
+    new_cards = sorted((c for c in ds["companies"] if c.get("expansion_card")), key=lambda c: c["id"])
+    k = math.ceil(NEW_SAMPLE_SHARE * len(new_cards))
+    picked = sorted(random.Random(NEW_SAMPLE_SEED).sample(new_cards, k), key=lambda c: c["id"]) if new_cards else []
+    # The random draw may include no bank, so add a seeded few Financials-model
+    # cards to check the P/B inputs (equity, net income, dividends).
+    import engine
+    fin = [c for c in new_cards if engine.uses_financials_model(c["ticker"], c["sector"]) and c not in picked]
+    fin_extra = sorted(random.Random(NEW_SAMPLE_SEED + 1).sample(fin, min(3, len(fin))), key=lambda c: c["id"])
+    for c in picked + fin_extra:
+        print(f"Checking new card #{c['id']} {c['ticker']} ({c['decision_date']}) ...")
+        try:
+            results.append(check_card(c))
+        except Exception as e:
+            results.append({"id": c["id"], "ticker": c["ticker"], "name": c["name"], "sector": c["sector"],
+                            "decision_date": c["decision_date"], "expansion_card": True,
+                            "rows": [{"field": "all", "status": "unverified", "note": f"could not open filing: {e}"}]})
     print("Checking Oracle's latest 10-K ...")
     orcl = oracle_latest()
     print("Comparing Yahoo (Learn) with SEC ...")
@@ -447,7 +547,24 @@ def main(argv=None) -> int:
         "unverified": [f"{c['ticker']} {r['field']}: {r.get('note')}" for c in results
                        for r in c["rows"] if r.get("status") == "unverified"],
         "tolerance": TOLERANCE,
+        "new_card_sample": {"new_cards": len(new_cards), "sampled": len(picked), "share": len(picked) / len(new_cards)
+                            if new_cards else None, "seed": NEW_SAMPLE_SEED,
+                            "tickers": [c["ticker"] for c in picked],
+                            "financials_extra": [c["ticker"] for c in fin_extra],
+                            "values_checked": sum(1 for c in results if c.get("expansion_card") for r in c["rows"]
+                                                  if r.get("status") == "checked"),
+                            "matches": sum(1 for c in results if c.get("expansion_card") for r in c["rows"]
+                                           if r.get("status") == "checked" and r.get("match"))},
     }
+    identity = data.DATA_DIR / "identity_check.json"
+    if identity.exists():
+        idc = json.loads(identity.read_text())
+        summary["identity_check"] = {"cards": len(idc), "ok": sum(r["status"] == "ok" for r in idc),
+                                     "mismatch": [r["ticker"] for r in idc if r["status"] == "mismatch"],
+                                     "unverified": [r["ticker"] for r in idc if r["status"] == "unverified"],
+                                     "rule": "SEC public float vs Yahoo price x SEC shares on the float date, "
+                                             "ratio 0.3-1.3 (catches a ticker that belonged to another company, "
+                                             "or a share count off by a scale factor)"}
     out = {"generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
            "summary": summary, "fixes": FIXES, "cards": results, "oracle_latest": orcl, "yahoo_vs_sec": yvs}
     OUT.parent.mkdir(parents=True, exist_ok=True)
