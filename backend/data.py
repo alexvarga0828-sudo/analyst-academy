@@ -161,6 +161,8 @@ LTD_NONCURRENT_TAGS = ["LongTermDebtNoncurrent", "LongTermDebtAndCapitalLeaseObl
 LTD_CURRENT_TAGS = ["LongTermDebtCurrent", "LongTermDebtAndCapitalLeaseObligationsCurrent",
                     "DebtCurrent", "NotesPayableCurrent"]
 STD_TAGS = ["ShortTermBorrowings", "CommercialPaper"]
+DIVIDEND_TAGS = ["PaymentsOfDividendsCommonStock", "PaymentsOfDividends",
+                 "DividendsCommonStockCash", "DividendsCommonStock", "DividendsCash"]
 
 
 def _facts_for(facts: dict, tag: str, unit_pref=("USD", "USD/shares", "shares")) -> list:
@@ -273,6 +275,7 @@ def sec_fundamentals(ticker: str, before: Optional[date] = None,
     capex = annual_series(facts, CAPEX_TAGS, before)
     eps = annual_series(facts, EPS_TAGS, before)
     shs = annual_series(facts, SHARES_TAGS, before)
+    divs = annual_series(facts, DIVIDEND_TAGS, before)
 
     if not rev:
         raise LookupError(f"No annual revenue in SEC filings for {ticker}")
@@ -295,8 +298,13 @@ def sec_fundamentals(ticker: str, before: Optional[date] = None,
         r = rev[end]
         o, c = near(ocf, end), near(capex, end)
         fcf = (o["val"] - c["val"]) if (o and c) else (o["val"] if o and not capex else None)
+        n_i, dv = near(ni, end), near(divs, end)
+        eq_end = latest_instant(facts, EQUITY_TAGS, before, on_end=end)
         history.append({"end": end, "filed": max(x["filed"] for x in [r, o, c] if x),
-                        "revenue": r["val"], "fcf": fcf})
+                        "revenue": r["val"], "fcf": fcf,
+                        "net_income": n_i["val"] if n_i else None,
+                        "equity": eq_end["val"] if eq_end else None,
+                        "dividends": abs(dv["val"]) if dv else None})
     # Only consecutive years count for growth
     growth_hist, margin_hist = [], []
     for a, b in zip(history, history[1:]):
@@ -306,6 +314,7 @@ def sec_fundamentals(ticker: str, before: Optional[date] = None,
     for h in history:
         if h["fcf"] is not None and h["revenue"]:
             margin_hist.append(h["fcf"] / h["revenue"])
+    roe_hist, payout_hist = roe_payout_history(history)
 
     f = {}
     f["revenue"] = _sec_field(rev[last_end], cik)
@@ -395,9 +404,31 @@ def sec_fundamentals(ticker: str, before: Optional[date] = None,
     if de is None and eq and eq["val"] <= 0:
         f["debt_to_equity"]["detail"] += " (n/m: equity is negative)"
 
+    last_div = near(divs, last_end)
+    f["dividends"] = _sec_field(last_div, cik, "Dividends paid to common shareholders")
+    if f["dividends"]["value"] is not None:
+        f["dividends"]["value"] = abs(f["dividends"]["value"])
     return {"ticker": ticker.upper(), "name": info["name"], "cik": cik, "fields": f,
             "history": history, "growth_history": growth_hist,
-            "margin_history": margin_hist}
+            "margin_history": margin_hist, "roe_history": roe_hist,
+            "payout_history": payout_hist}
+
+
+def roe_payout_history(history: List[dict]):
+    """ROE = net income / average of opening and closing equity (closing
+    equity alone for the first year); payout = dividends / net income.
+    Years with missing or non-positive equity are skipped."""
+    roe, payout = [], []
+    prev = None
+    for h in history:
+        ni, eq = h.get("net_income"), h.get("equity")
+        if ni is not None and eq and eq > 0:
+            base = (eq + prev) / 2 if prev and prev > 0 else eq
+            roe.append(ni / base)
+            if h.get("dividends") is not None and ni > 0:
+                payout.append(h["dividends"] / ni)
+        prev = eq
+    return roe, payout
 
 
 # ==========================================================================
@@ -492,6 +523,9 @@ def load_current(ticker: str) -> dict:
         notes.append(f"SEC data unavailable ({e}); using Yahoo Finance instead.")
     keys = ("revenue", "fcf", "total_debt", "cash", "shares")
     fields: Dict[str, dict] = {k: (dict(sec["fields"][k]) if sec else field(None)) for k in keys}
+    for k in ("equity", "net_income", "dividends"):
+        if sec and k in sec["fields"]:
+            fields[k] = dict(sec["fields"][k])
     history: List[dict] = [dict(h) for h in sec["history"]] if sec else []
 
     # ---- Yahoo (comparison + gap filling) ----
@@ -575,7 +609,46 @@ def package_for_dcf(ticker, name, fields, history, growth_hist, margin_hist, not
         "defaults": engine.default_ranges(growth_hist, margin_hist),
         "missing": missing,
         "notes": notes or [],
+        # A negative latest FCF margin makes the default DCF (which projects
+        # the history's margins) say the company is worth little or nothing.
+        # Offer a labelled normalized option; the default is unchanged.
+        "negative_fcf": last_margin is not None and last_margin < 0,
+        "normalized_margin": engine.normalized_margin_range(margin_hist)
+        if last_margin is not None and last_margin < 0 else None,
     }
+
+
+def add_financials(pkg: dict, sector: Optional[str], ke_range: Optional[dict],
+                   ticker: Optional[str] = None) -> dict:
+    """Attach the P/B + DDM model inputs for Financials (not V/MA).
+    Uses only fields already in the package (so Play stays point-in-time)."""
+    pkg["model"] = "dcf"
+    if not engine.uses_financials_model(ticker or pkg.get("ticker"), sector):
+        return pkg
+    f = pkg["fields"]
+    eq = (f.get("equity") or {}).get("value")
+    shares = (f.get("shares") or {}).get("value")
+    if not eq or not shares or eq <= 0:
+        pkg.setdefault("notes", []).append(
+            "Financials model unavailable (no positive book equity); showing the FCF DCF instead.")
+        return pkg
+    roe_hist, payout_hist = roe_payout_history(pkg.get("history") or [])
+    dv = (f.get("dividends") or {}).get("value")
+    payout = float(np.median(payout_hist)) if payout_hist else None
+    pkg["model"] = "financials"
+    pkg["financials"] = {
+        "bvps": eq / shares,
+        "dps": (dv / shares) if dv else None,
+        "payout": payout,
+        "roe_history": roe_hist,
+        "payout_history": payout_hist,
+        "defaults": engine.default_ranges_financials(roe_hist, ke_range),
+        "why": ("For banks, insurers and brokers, debt is raw material (deposits and borrowings), "
+                "so free cash flow and net debt do not measure what owners get. This card is valued on "
+                "book equity instead: justified P/B = (ROE - g) / (r - g), with a two-stage dividend "
+                "discount model as a cross-check. r is the CAPM cost of equity."),
+    }
+    return pkg
 
 
 # ==========================================================================

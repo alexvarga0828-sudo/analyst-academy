@@ -1,6 +1,9 @@
 // Static (no-server) implementation of the same API the FastAPI backend serves.
 // Mirrors backend/main.py: deck building, date stripping, reveal and scoring.
-import { defaultRanges, monteCarlo } from "./engine.js";
+import {
+  defaultRanges, defaultRangesFinancials, monteCarlo, monteCarloFinancials, normalizedMarginRange,
+  roePayoutHistory, usesFinancialsModel,
+} from "./engine.js";
 
 const FRONT_METRICS = ["price", "pe", "revenue_growth", "profit_margin", "debt_to_equity", "fcf", "trailing_12m_return"];
 const SEC_SOURCE = "SEC EDGAR XBRL (company facts)";
@@ -38,6 +41,7 @@ function packageForDcf(ticker, name, fields, history, growthHist, marginHist, no
   const nd = td.value != null || cash.value != null ? (td.value || 0) - (cash.value || 0) : null;
   fields.net_debt = { value: nd, date: null, filed: null, source: "Calculated", detail: "Total debt - cash", url: null };
   const required = ["revenue", "fcf", "total_debt", "cash", "shares", "price"];
+  const lastMargin = fields.fcf?.value != null && fields.revenue?.value ? fields.fcf.value / fields.revenue.value : null;
   return {
     ticker,
     name,
@@ -48,24 +52,53 @@ function packageForDcf(ticker, name, fields, history, growthHist, marginHist, no
     defaults: defaultRanges(growthHist, marginHist),
     missing: required.filter((k) => fields[k]?.value == null),
     notes,
+    last_fcf_margin: lastMargin,
+    negative_fcf: lastMargin != null && lastMargin < 0,
+    normalized_margin: lastMargin != null && lastMargin < 0 ? normalizedMarginRange(marginHist) : null,
+    model: "dcf",
   };
+}
+
+// Mirrors data.add_financials.
+function addFinancials(pkg, sector, keRange, ticker) {
+  pkg.model = "dcf";
+  if (!usesFinancialsModel(ticker, sector)) return pkg;
+  const eq = pkg.fields.equity?.value, shares = pkg.fields.shares?.value;
+  if (!eq || !shares || eq <= 0) return pkg;
+  const [roeHist, payoutHist] = roePayoutHistory(pkg.history);
+  const dv = pkg.fields.dividends?.value;
+  const s = [...payoutHist].sort((a, b) => a - b), m = s.length >> 1;
+  pkg.model = "financials";
+  pkg.financials = {
+    bvps: eq / shares, dps: dv ? dv / shares : null,
+    payout: s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : null,
+    roe_history: roeHist, payout_history: payoutHist,
+    defaults: defaultRangesFinancials(roeHist, keRange),
+    why: "For banks, insurers and brokers, debt is raw material (deposits and borrowings), so free cash flow and net debt do not measure what owners get. This card is valued on book equity instead: justified P/B = (ROE - g) / (r - g), with a two-stage dividend discount model as a cross-check. r is the CAPM cost of equity.",
+  };
+  return pkg;
 }
 
 function playPackage(c, blind) {
   const snap = c.snapshot;
   const fields = Object.fromEntries(
-    ["revenue", "fcf", "total_debt", "cash", "shares", "price"].map((k) => [k, stripDates(snap.fields[k])])
+    ["revenue", "fcf", "total_debt", "cash", "shares", "price", "equity", "net_income", "dividends"]
+      .filter((k) => snap.fields[k]).map((k) => [k, stripDates(snap.fields[k])])
   );
   const n = snap.history.length;
   const history = snap.history.map((h, i) => ({
     end: i < n - 1 ? `FY-${n - 1 - i}` : "Latest FY",
     revenue: h.revenue,
     fcf: h.fcf,
+    net_income: h.net_income ?? null,
+    equity: h.equity ?? null,
+    dividends: h.dividends ?? null,
   }));
   const pkg = packageForDcf(blind ? "" : c.ticker, blind ? "Mystery Company" : c.name, fields, history,
     snap.growth_history, snap.margin_history);
   Object.assign(pkg, publicView(snap.capm, snap.multiples, blind));
   if (pkg.capm) pkg.defaults.wacc = pkg.capm.wacc_range;
+  addFinancials(pkg, c.sector, pkg.capm?.ke_range, c.ticker);
   return pkg;
 }
 
@@ -80,7 +113,7 @@ function publicView(cp, mp, blind) {
       interest: v(cp.interest), debt_value: cp.debt_value, kd_raw: cp.kd_raw, kd: cp.kd,
       tax_expense: v(cp.tax_expense), pretax_income: v(cp.pretax_income), tax_rate: cp.tax_rate,
       kd_after_tax: cp.kd_after_tax, equity_value: cp.equity_value, weight_equity: cp.weight_equity,
-      weight_debt: cp.weight_debt, wacc: cp.wacc, beta_range: cp.beta_range, wacc_range: cp.wacc_range,
+      weight_debt: cp.weight_debt, wacc: cp.wacc, beta_range: cp.beta_range, wacc_range: cp.wacc_range, ke_range: cp.ke_range ?? null,
       notes: cp.notes || [],
     };
   }
@@ -152,6 +185,10 @@ export const staticApi = {
 
   async simulate(payload) {
     return monteCarlo(payload);
+  },
+
+  async simulateFinancials(payload) {
+    return monteCarloFinancials(payload);
   },
 
   async deck(blind, size = 10) {

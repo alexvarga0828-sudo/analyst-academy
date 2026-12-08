@@ -7,6 +7,7 @@ import pytest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from engine import dcf, dcf_breakdown, monte_carlo, sensitivity  # noqa: E402
+import engine  # noqa: E402
 
 # Known inputs, hand-calculated:
 #   revenue 100, growth 10%, FCF margin 20%, WACC 10%, terminal growth 2%,
@@ -91,3 +92,52 @@ def test_sensitivity_sorted_and_zero_for_fixed_input():
     assert swings == sorted(swings, reverse=True)
     fixed = next(x for x in s if x["input"] == "fcf_margin")
     assert fixed["swing"] == pytest.approx(0.0)
+
+
+# ---- Financials model (justified P/B + two-stage DDM) ----
+def test_justified_pb_hand_calc():
+    # BVPS 100, ROE 12%, g 2%, r 10%: P/B = 0.10/0.08 = 1.25 -> 125
+    assert engine.justified_pb_value(100, 0.12, 0.02, 0.10) == pytest.approx(125.0)
+    # ROE = r means P/B = 1 (a bank earning exactly its cost of equity is worth book)
+    assert engine.justified_pb_value(80, 0.10, 0.03, 0.10) == pytest.approx(80.0)
+
+
+def test_justified_pb_rejects_g_above_r():
+    with pytest.raises(ValueError):
+        engine.justified_pb_value(100, 0.12, 0.10, 0.10)
+
+
+def test_ddm_two_stage_hand_calc():
+    # DPS 2, ROE 10%, payout 60% -> g1 = 4%; g 2%, r 9%
+    v = engine.ddm_two_stage(2.0, 0.10, 0.6, 0.02, 0.09)
+    pv = sum(2 * 1.04 ** t / 1.09 ** t for t in range(1, 6))
+    term = 2 * 1.04 ** 5 * 1.02 / 0.07 / 1.09 ** 5
+    assert v == pytest.approx(pv + term)
+
+
+def test_ddm_stage1_growth_clipped():
+    # ROE 50%, payout 0 -> g1 would be 50%, clipped to 10%
+    v = engine.ddm_two_stage(1.0, 0.50, 0.0, 0.02, 0.09)
+    assert v == pytest.approx(engine.ddm_two_stage(1.0, 0.10, 0.0, 0.02, 0.09))
+
+
+def test_monte_carlo_financials_constant_ranges():
+    rng = {"roe": (0.12, 0.12, 0.12), "growth": (0.02, 0.02, 0.02), "cost_of_equity": (0.10, 0.10, 0.10)}
+    r = engine.monte_carlo_financials(100, 3.0, 0.4, 110, rng, n=500, seed=1)
+    assert r["median"] == pytest.approx(125.0)
+    assert r["prob_undervalued"] == 1.0
+    assert r["ddm"] is not None
+    assert r["fin_breakdown"]["justified_pb"] == pytest.approx(1.25)
+
+
+def test_uses_financials_model_excludes_payment_networks():
+    assert engine.uses_financials_model("JPM", "Financials")
+    assert not engine.uses_financials_model("V", "Financials")
+    assert not engine.uses_financials_model("MA", "Financials")
+    assert not engine.uses_financials_model("AAPL", "Information Technology")
+
+
+def test_normalized_margin_range():
+    r = engine.normalized_margin_range([0.10, 0.12, 0.08, 0.11, -0.30])
+    assert r["mode"] == pytest.approx(0.10)
+    assert r["low"] == pytest.approx(0.07) and r["high"] == pytest.approx(0.13)

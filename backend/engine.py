@@ -296,3 +296,181 @@ def default_ranges(revenue_growth_history: Sequence[float],
         "terminal_growth": {"low": 0.015, "mode": 0.025, "high": 0.03,
                             "basis": "Long-run inflation-plus-real-growth range"},
     }
+
+
+# --------------------------------------------------------------------------
+# Financials (banks, insurers, brokers): justified P/B + two-stage DDM
+# --------------------------------------------------------------------------
+# A bank's "debt" is its raw material (deposits, borrowings), so free cash
+# flow and net debt mean little and a DCF of FCF is the wrong tool. The
+# standard alternatives value the EQUITY directly:
+#   * Justified P/B (Gordon growth on book value):
+#         P/B = (ROE - g) / (r - g)   ->   value = BVPS x (ROE - g) / (r - g)
+#   * Two-stage dividend discount model (cross-check):
+#         stage 1 (5 years): DPS grows at g1 = ROE x (1 - payout), clipped to 0-10%
+#         stage 2: DPS grows at g forever; value = PV(stage 1) + PV(Gordon terminal)
+# r is the CAPM cost of equity (not WACC: there is no separate debt claim to
+# weight in). Payment networks (V, MA) are not balance-sheet lenders and
+# keep the FCF DCF.
+FIN_INPUT_NAMES = ("roe", "growth", "cost_of_equity")
+FIN_INPUT_LABELS = {"roe": "Return on equity (ROE)", "growth": "Long-run growth (g)",
+                    "cost_of_equity": "Cost of equity (r)"}
+PAYMENT_NETWORKS = {"V", "MA"}
+DDM_G1_BOUNDS = (0.0, 0.10)
+
+
+def uses_financials_model(ticker: Optional[str], sector: Optional[str]) -> bool:
+    return sector == "Financials" and (ticker or "").upper() not in PAYMENT_NETWORKS
+
+
+def justified_pb_value(bvps, roe, g, r):
+    """Value per share = BVPS x (ROE - g) / (r - g). Needs r > g."""
+    roe, g, r = (np.asarray(x, dtype=float) for x in (roe, g, r))
+    if np.any(g >= r):
+        raise ValueError("growth must be below the cost of equity")
+    v = bvps * (roe - g) / (r - g)
+    return float(v) if np.ndim(v) == 0 else v
+
+
+def ddm_two_stage(dps, roe, payout, g, r, years: int = YEARS):
+    """Two-stage DDM. Stage-1 growth = ROE x retention, clipped to 0-10%."""
+    roe, g, r = (np.asarray(x, dtype=float) for x in (roe, g, r))
+    if np.any(g >= r):
+        raise ValueError("growth must be below the cost of equity")
+    g1 = np.clip(roe * (1 - payout), *DDM_G1_BOUNDS)
+    pv = np.zeros(np.broadcast(roe, g, r).shape)
+    d_t = None
+    for t in range(1, years + 1):
+        d_t = dps * (1 + g1) ** t
+        pv = pv + d_t / (1 + r) ** t
+    terminal = d_t * (1 + g) / (r - g) / (1 + r) ** years
+    v = pv + terminal
+    return float(v) if np.ndim(v) == 0 else v
+
+
+def financials_breakdown(bvps, dps, payout, roe, g, r, years: int = YEARS) -> dict:
+    """Every intermediate number at the base case (for the step-by-step view)."""
+    pb = (roe - g) / (r - g)
+    g1 = float(np.clip(roe * (1 - payout), *DDM_G1_BOUNDS)) if payout is not None else None
+    rows, pv = [], 0.0
+    if dps and g1 is not None:
+        for t in range(1, years + 1):
+            d_t = dps * (1 + g1) ** t
+            df = 1 / (1 + r) ** t
+            pv += d_t * df
+            rows.append({"year": t, "dps": d_t, "discount_factor": df, "pv": d_t * df})
+        term = rows[-1]["dps"] * (1 + g) / (r - g)
+        pv_term = term / (1 + r) ** years
+    else:
+        term = pv_term = None
+    return {
+        "bvps": bvps, "roe": roe, "growth": g, "cost_of_equity": r,
+        "justified_pb": pb, "pb_value": bvps * pb,
+        "dps": dps, "payout": payout, "ddm_stage1_growth": g1, "ddm_years": rows,
+        "ddm_pv_stage1": pv if rows else None, "ddm_terminal": term, "ddm_pv_terminal": pv_term,
+        "ddm_value": (pv + pv_term) if rows else None,
+    }
+
+
+def monte_carlo_financials(bvps: float, dps: Optional[float], payout: Optional[float],
+                           price: Optional[float], ranges: Dict[str, object], n: int = 10_000,
+                           seed: Optional[int] = None, bins: int = 50, max_rounds: int = 50) -> dict:
+    """Monte Carlo on ROE, g and r (triangular draws, like the DCF). Draws
+    with g >= r are re-drawn. The P/B value is the headline; the DDM is
+    computed on the same draws as a cross-check (if the company pays a dividend)."""
+    if not bvps or bvps <= 0:
+        raise ValueError("Book value per share must be positive for the P/B model.")
+    rs = {k: _as_range(ranges[k]) for k in FIN_INPUT_NAMES}
+    for k, r in rs.items():
+        r.validate(FIN_INPUT_LABELS[k])
+    if rs["growth"].low >= rs["cost_of_equity"].high:
+        raise ValueError("Every draw has growth >= cost of equity. Lower g or raise r.")
+    rng = np.random.default_rng(seed)
+    draws = {k: np.empty(0) for k in FIN_INPUT_NAMES}
+    skipped, need = 0, n
+    for _ in range(max_rounds):
+        b = {k: rs[k].draw(rng, need) for k in FIN_INPUT_NAMES}
+        ok = b["growth"] < b["cost_of_equity"] - 1e-9
+        skipped += int((~ok).sum())
+        for k in FIN_INPUT_NAMES:
+            draws[k] = np.concatenate([draws[k], b[k][ok]])
+        need = n - len(draws["roe"])
+        if need <= 0:
+            break
+    if need > 0:
+        raise ValueError("Too many invalid draws (growth >= cost of equity).")
+    values = justified_pb_value(bvps, draws["roe"], draws["growth"], draws["cost_of_equity"])
+    p10, p50, p90 = np.percentile(values, [10, 50, 90])
+    base = {k: rs[k].mode for k in FIN_INPUT_NAMES}
+    out = {
+        "model": "financials",
+        "n": int(n), "values": values, "median": float(p50), "p10": float(p10), "p90": float(p90),
+        "mean": float(np.mean(values)),
+        "prob_undervalued": float(np.mean(values > price)) if price else None,
+        "price": price, "skipped_draws": skipped,
+        "base_value": justified_pb_value(bvps, base["roe"], base["growth"], base["cost_of_equity"]),
+        "histogram": histogram(values, bins=bins),
+        "sensitivity": sensitivity_financials(bvps, rs),
+        "fin_breakdown": financials_breakdown(bvps, dps, payout, base["roe"], base["growth"], base["cost_of_equity"])
+        if base["growth"] < base["cost_of_equity"] else None,
+        "ddm": None,
+    }
+    if dps and dps > 0 and payout is not None:
+        dv = ddm_two_stage(dps, draws["roe"], payout, draws["growth"], draws["cost_of_equity"])
+        q10, q50, q90 = np.percentile(dv, [10, 50, 90])
+        out["ddm"] = {"median": float(q50), "p10": float(q10), "p90": float(q90),
+                      "prob_undervalued": float(np.mean(dv > price)) if price else None}
+    return out
+
+
+def sensitivity_financials(bvps: float, ranges: Dict[str, object]) -> list:
+    rs = {k: _as_range(ranges[k]) for k in FIN_INPUT_NAMES}
+    base = {k: rs[k].mode for k in FIN_INPUT_NAMES}
+    val = lambda x: justified_pb_value(bvps, x["roe"], x["growth"], x["cost_of_equity"])
+    bv = val(base)
+    out = []
+    for k in FIN_INPUT_NAMES:
+        vals, note = {}, None
+        for side in ("low", "high"):
+            x = dict(base, **{k: getattr(rs[k], side)})
+            if x["growth"] >= x["cost_of_equity"]:
+                x["growth"] = x["cost_of_equity"] - 0.0025
+                note = "capped growth just below the cost of equity for this bar"
+            vals[side] = val(x)
+        out.append({"input": k, "label": FIN_INPUT_LABELS[k], "low_input": rs[k].low,
+                    "high_input": rs[k].high, "value_at_low": vals["low"], "value_at_high": vals["high"],
+                    "swing": abs(vals["high"] - vals["low"]), "base_value": bv, "note": note})
+    out.sort(key=lambda d: d["swing"], reverse=True)
+    return out
+
+
+# Frozen defaults for the financials model (see research/frozen_defaults.json).
+FIN_GROWTH_DEFAULT = {"low": 0.015, "mode": 0.025, "high": 0.03,
+                      "basis": "Same long-run growth range as the DCF's terminal growth"}
+FIN_KE_FALLBACK = {"low": 0.08, "mode": 0.095, "high": 0.11,
+                   "basis": "Generic assumption (CAPM unavailable): WACC default + 1.5 points"}
+
+
+def default_ranges_financials(roe_history: Sequence[float], ke_range: Optional[dict]) -> dict:
+    h = [float(v) for v in roe_history if v is not None and np.isfinite(v)]
+    if h:
+        lo, md, hi = (_clamp(x, -0.10, 0.40) for x in (min(h), float(np.median(h)), max(h)))
+        if hi - lo < 0.02:
+            lo, hi = md - 0.01, md + 0.01
+        roe = {"low": round(min(lo, md), 4), "mode": round(md, 4), "high": round(max(hi, md), 4),
+               "basis": f"Min / median / max of the last {len(h)} years (net income / average equity)"}
+    else:
+        roe = {"low": 0.06, "mode": 0.10, "high": 0.14, "basis": "No history available - generic default"}
+    return {"roe": roe, "growth": dict(FIN_GROWTH_DEFAULT),
+            "cost_of_equity": dict(ke_range) if ke_range else dict(FIN_KE_FALLBACK)}
+
+
+def normalized_margin_range(margin_history: Sequence[float]) -> Optional[dict]:
+    """Optional 'normalized' FCF margin for a company whose latest FCF is
+    negative: median of the last 5 years +/- 3 points. Not the default."""
+    h = [float(v) for v in margin_history if v is not None and np.isfinite(v)][-5:]
+    if not h:
+        return None
+    md = float(np.median(h))
+    return {"low": round(md - 0.03, 4), "mode": round(md, 4), "high": round(md + 0.03, 4),
+            "basis": f"Normalized: median of the last {len(h)} years' FCF margin +/- 3 points"}

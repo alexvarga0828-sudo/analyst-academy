@@ -25,6 +25,7 @@ const serverApi = {
   isStatic: false,
   learn: (ticker) => request(`/api/learn/${encodeURIComponent(ticker)}`),
   simulate: (payload) => request("/api/simulate", { method: "POST", body: JSON.stringify(payload) }),
+  simulateFinancials: (payload) => request("/api/simulate_financials", { method: "POST", body: JSON.stringify(payload) }),
   deck: (blind, size = 10) => request(`/api/play/deck?size=${size}&blind=${blind}`),
   reveal: (id, payload) => request(`/api/play/reveal/${id}`, { method: "POST", body: JSON.stringify(payload) }),
   datacheckList: () => request("/api/datacheck/play"),

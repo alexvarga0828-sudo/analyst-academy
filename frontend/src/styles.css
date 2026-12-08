@@ -408,3 +408,8 @@ p.calc { background: var(--blue-soft); border-radius: 8px; padding: 10px 14px; f
 .bt-banner p:last-child { margin-bottom: 0; }
 .bt-banner-full { background: #fff; }
 .linklike { background: none; border: none; padding: 0; color: var(--navy); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.callout-info { }
+.callout .check { display: flex; align-items: flex-start; gap: 8px; line-height: 1.45; }
+.callout .check input { flex: none; margin-top: 2px; }
+.callout p { margin: 0 0 8px; }
+.center { text-align: center; }

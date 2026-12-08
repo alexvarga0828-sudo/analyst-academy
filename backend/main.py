@@ -67,10 +67,13 @@ def _strip_dates(fl: dict) -> dict:
 def _play_dcf_package(c: dict, blind: bool) -> dict:
     snap = c["snapshot"]
     sf = snap["fields"]
-    fields = {k: _strip_dates(sf[k]) for k in ("revenue", "fcf", "total_debt", "cash", "shares", "price")}
+    fields = {k: _strip_dates(sf[k]) for k in ("revenue", "fcf", "total_debt", "cash", "shares", "price",
+                                                "equity", "net_income", "dividends") if k in sf}
     n = len(snap["history"])
     history = [{"end": f"FY-{n - 1 - i}" if i < n - 1 else "Latest FY",
-                "revenue": h["revenue"], "fcf": h["fcf"]} for i, h in enumerate(snap["history"])]
+                "revenue": h["revenue"], "fcf": h["fcf"],
+                **{k: h.get(k) for k in ("net_income", "equity", "dividends")}}
+               for i, h in enumerate(snap["history"])]
     label = "Mystery Company" if blind else c["name"]
     pkg = data.package_for_dcf("" if blind else c["ticker"], label, fields, history,
                                snap["growth_history"], snap["margin_history"])
@@ -79,6 +82,7 @@ def _play_dcf_package(c: dict, blind: bool) -> dict:
     pkg.update(extra)
     if extra["capm"]:
         pkg["defaults"]["wacc"] = extra["capm"]["wacc_range"]
+    data.add_financials(pkg, c["sector"], (extra["capm"] or {}).get("ke_range"), ticker=c["ticker"])
     return pkg
 
 
@@ -135,6 +139,28 @@ def simulate(req: SimRequest):
     except (ValueError, KeyError) as e:
         raise HTTPException(400, str(e))
     res.pop("values")  # 10k floats aren't needed; the histogram is
+    return res
+
+
+class FinSimRequest(BaseModel):
+    bvps: float = Field(gt=0)
+    dps: Optional[float] = None
+    payout: Optional[float] = None
+    price: Optional[float] = None
+    ranges: Dict[str, TriRange]
+    n: int = Field(10_000, ge=100, le=50_000)
+    seed: Optional[int] = None
+
+
+@app.post("/api/simulate_financials")
+def simulate_financials(req: FinSimRequest):
+    try:
+        ranges = {k: v.model_dump() for k, v in req.ranges.items()}
+        res = engine.monte_carlo_financials(req.bvps, req.dps, req.payout, req.price, ranges,
+                                            n=req.n, seed=req.seed)
+    except (ValueError, KeyError) as e:
+        raise HTTPException(400, str(e))
+    res.pop("values")
     return res
 
 

@@ -185,3 +185,145 @@ export function defaultRanges(growthHist, marginHist) {
     terminal_growth: { low: 0.015, mode: 0.025, high: 0.03, basis: "Long-run inflation-plus-real-growth range" },
   };
 }
+
+// ---------------------------------------------------------------------------
+// Financials model: port of engine.py (justified P/B + two-stage DDM)
+// ---------------------------------------------------------------------------
+export const FIN_INPUT_NAMES = ["roe", "growth", "cost_of_equity"];
+export const FIN_INPUT_LABELS = { roe: "Return on equity (ROE)", growth: "Long-run growth (g)", cost_of_equity: "Cost of equity (r)" };
+export const PAYMENT_NETWORKS = new Set(["V", "MA"]);
+const G1_LO = 0, G1_HI = 0.1;
+
+export const usesFinancialsModel = (ticker, sector) => sector === "Financials" && !PAYMENT_NETWORKS.has((ticker || "").toUpperCase());
+
+export function justifiedPbValue(bvps, roe, g, r) {
+  if (g >= r) throw new Error("growth must be below the cost of equity");
+  return (bvps * (roe - g)) / (r - g);
+}
+
+export function ddmTwoStage(dps, roe, payout, g, r) {
+  if (g >= r) throw new Error("growth must be below the cost of equity");
+  const g1 = clamp(roe * (1 - payout), G1_LO, G1_HI);
+  let pv = 0, d = dps;
+  for (let t = 1; t <= YEARS; t++) { d = dps * (1 + g1) ** t; pv += d / (1 + r) ** t; }
+  return pv + (d * (1 + g)) / (r - g) / (1 + r) ** YEARS;
+}
+
+export function financialsBreakdown(bvps, dps, payout, roe, g, r) {
+  const pb = (roe - g) / (r - g);
+  const g1 = payout != null ? clamp(roe * (1 - payout), G1_LO, G1_HI) : null;
+  const rows = [];
+  let pv = 0, term = null, pvTerm = null;
+  if (dps && g1 != null) {
+    for (let t = 1; t <= YEARS; t++) {
+      const d = dps * (1 + g1) ** t, df = 1 / (1 + r) ** t;
+      pv += d * df;
+      rows.push({ year: t, dps: d, discount_factor: df, pv: d * df });
+    }
+    term = (rows[YEARS - 1].dps * (1 + g)) / (r - g);
+    pvTerm = term / (1 + r) ** YEARS;
+  }
+  return {
+    bvps, roe, growth: g, cost_of_equity: r, justified_pb: pb, pb_value: bvps * pb,
+    dps, payout, ddm_stage1_growth: g1, ddm_years: rows,
+    ddm_pv_stage1: rows.length ? pv : null, ddm_terminal: term, ddm_pv_terminal: pvTerm,
+    ddm_value: rows.length ? pv + pvTerm : null,
+  };
+}
+
+function sensitivityFinancials(bvps, ranges) {
+  const base = Object.fromEntries(FIN_INPUT_NAMES.map((k) => [k, ranges[k].mode]));
+  const val = (x) => justifiedPbValue(bvps, x.roe, x.growth, x.cost_of_equity);
+  const bv = val(base);
+  return FIN_INPUT_NAMES.map((k) => {
+    const v = {};
+    let note = null;
+    for (const side of ["low", "high"]) {
+      const x = { ...base, [k]: ranges[k][side] };
+      if (x.growth >= x.cost_of_equity) { x.growth = x.cost_of_equity - 0.0025; note = "capped growth just below the cost of equity for this bar"; }
+      v[side] = val(x);
+    }
+    return { input: k, label: FIN_INPUT_LABELS[k], low_input: ranges[k].low, high_input: ranges[k].high,
+      value_at_low: v.low, value_at_high: v.high, swing: Math.abs(v.high - v.low), base_value: bv, note };
+  }).sort((a, b) => b.swing - a.swing);
+}
+
+export function monteCarloFinancials({ bvps, dps, payout, price, ranges, n = 10000 }) {
+  if (!(bvps > 0)) throw new Error("Book value per share must be positive for the P/B model.");
+  for (const k of FIN_INPUT_NAMES) {
+    const r = ranges[k];
+    if (!(r.low <= r.mode && r.mode <= r.high)) throw new Error(`${FIN_INPUT_LABELS[k]}: need low <= most likely <= high`);
+  }
+  if (ranges.growth.low >= ranges.cost_of_equity.high) throw new Error("Every draw has growth >= cost of equity. Lower g or raise r.");
+  const values = new Float64Array(n);
+  const ddm = dps > 0 && payout != null ? new Float64Array(n) : null;
+  let filled = 0, skipped = 0, tries = 0;
+  while (filled < n) {
+    if (++tries > n * 50) throw new Error("Too many invalid draws (growth >= cost of equity).");
+    const roe = triangular(ranges.roe.low, ranges.roe.mode, ranges.roe.high);
+    const g = triangular(ranges.growth.low, ranges.growth.mode, ranges.growth.high);
+    const r = triangular(ranges.cost_of_equity.low, ranges.cost_of_equity.mode, ranges.cost_of_equity.high);
+    if (!(g < r - 1e-9)) { skipped++; continue; }
+    values[filled] = justifiedPbValue(bvps, roe, g, r);
+    if (ddm) ddm[filled] = ddmTwoStage(dps, roe, payout, g, r);
+    filled++;
+  }
+  const sorted = Array.from(values).sort((a, b) => a - b);
+  let mean = 0, above = 0;
+  for (const v of values) { mean += v; if (price && v > price) above++; }
+  const b = ranges;
+  const res = {
+    model: "financials", n, median: percentile(sorted, 50), p10: percentile(sorted, 10), p90: percentile(sorted, 90),
+    mean: mean / n, prob_undervalued: price ? above / n : null, price: price ?? null, skipped_draws: skipped,
+    base_value: justifiedPbValue(bvps, b.roe.mode, b.growth.mode, b.cost_of_equity.mode),
+    histogram: histogram(sorted), sensitivity: sensitivityFinancials(bvps, ranges),
+    fin_breakdown: b.growth.mode < b.cost_of_equity.mode ? financialsBreakdown(bvps, dps, payout, b.roe.mode, b.growth.mode, b.cost_of_equity.mode) : null,
+    ddm: null,
+  };
+  if (ddm) {
+    const s = Array.from(ddm).sort((a, b2) => a - b2);
+    let ab = 0;
+    for (const v of ddm) if (price && v > price) ab++;
+    res.ddm = { median: percentile(s, 50), p10: percentile(s, 10), p90: percentile(s, 90), prob_undervalued: price ? ab / n : null };
+  }
+  return res;
+}
+
+const median = (a) => { const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const r4 = (x) => Math.round(x * 1e4) / 1e4;
+
+export function defaultRangesFinancials(roeHist, keRange) {
+  const h = (roeHist || []).filter((v) => v != null && Number.isFinite(v));
+  let roe;
+  if (h.length) {
+    let lo = clamp(Math.min(...h), -0.1, 0.4), md = clamp(median(h), -0.1, 0.4), hi = clamp(Math.max(...h), -0.1, 0.4);
+    if (hi - lo < 0.02) { lo = md - 0.01; hi = md + 0.01; }
+    roe = { low: r4(Math.min(lo, md)), mode: r4(md), high: r4(Math.max(hi, md)), basis: `Min / median / max of the last ${h.length} years (net income / average equity)` };
+  } else roe = { low: 0.06, mode: 0.1, high: 0.14, basis: "No history available - generic default" };
+  return {
+    roe,
+    growth: { low: 0.015, mode: 0.025, high: 0.03, basis: "Same long-run growth range as the DCF's terminal growth" },
+    cost_of_equity: keRange ? { ...keRange } : { low: 0.08, mode: 0.095, high: 0.11, basis: "Generic assumption (CAPM unavailable): WACC default + 1.5 points" },
+  };
+}
+
+export function roePayoutHistory(history) {
+  const roe = [], payout = [];
+  let prev = null;
+  for (const h of history || []) {
+    const ni = h.net_income, eq = h.equity;
+    if (ni != null && eq && eq > 0) {
+      roe.push(ni / (prev && prev > 0 ? (eq + prev) / 2 : eq));
+      if (h.dividends != null && ni > 0) payout.push(h.dividends / ni);
+    }
+    prev = eq;
+  }
+  return [roe, payout];
+}
+
+export function normalizedMarginRange(marginHist) {
+  const h = (marginHist || []).filter((v) => v != null && Number.isFinite(v)).slice(-5);
+  if (!h.length) return null;
+  const md = median(h);
+  return { low: r4(md - 0.03), mode: r4(md), high: r4(md + 0.03), basis: `Normalized: median of the last ${h.length} years' FCF margin +/- 3 points` };
+}

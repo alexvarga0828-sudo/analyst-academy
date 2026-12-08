@@ -164,8 +164,18 @@ def wacc_block(ticker, cik, d: Optional[date], price, shares, total_debt, facts=
 
     ke, wacc = w(b["value"])
     lo_b, hi_b = b["value"] - b["se"], b["value"] + b["se"]
-    _, lo = w(lo_b)
-    _, hi = w(hi_b)
+    ke_lo, lo = w(lo_b)
+    ke_hi, hi = w(hi_b)
+    # Cost-of-equity range for the financials (P/B, DDM) model.
+    out["ke_range"] = {"low": round(min(ke_lo, ke), 4), "mode": round(ke, 4), "high": round(max(ke_hi, ke), 4),
+                       "basis": "CAPM cost of equity: beta +/- 1 standard error"}
+    if out["ke_range"]["low"] < 0.05:
+        out.setdefault("notes", []).append(
+            f"Cost-of-equity range floored at 5.0% (CAPM low end was {out['ke_range']['low']:.2%}).")
+        k = out["ke_range"]
+        k["low"] = 0.05
+        k["mode"] = max(k["mode"], 0.055)
+        k["high"] = max(k["high"], k["mode"] + 0.005)
     out.update({"ke": ke, "kd_after_tax": kt["kd"] * (1 - kt["tax_rate"]),
                 "weight_equity": wE, "weight_debt": wD, "wacc": wacc,
                 "beta_range": [lo_b, hi_b]})
@@ -276,7 +286,8 @@ def public_view(cp: Optional[dict], mp: Optional[dict], blind: bool) -> dict:
             "kd": cp["kd"], "tax_expense": v(cp.get("tax_expense")), "pretax_income": v(cp.get("pretax_income")),
             "tax_rate": cp["tax_rate"], "kd_after_tax": cp["kd_after_tax"], "equity_value": cp["equity_value"],
             "weight_equity": cp["weight_equity"], "weight_debt": cp["weight_debt"], "wacc": cp["wacc"],
-            "beta_range": cp["beta_range"], "wacc_range": cp["wacc_range"], "notes": cp.get("notes", []),
+            "beta_range": cp["beta_range"], "wacc_range": cp["wacc_range"], "ke_range": cp.get("ke_range"),
+            "notes": cp.get("notes", []),
         }
     if mp and mp.get("own"):
         keep = ("pe", "ev_ebitda", "ebitda", "eps", "ev", "price", "ebitda_basis")
@@ -328,4 +339,5 @@ def learn_extras(pkg: dict) -> dict:
         pkg["defaults"]["wacc"] = extra["capm"]["wacc_range"]
     pkg.update(extra)
     pkg["sector"] = sector
+    data.add_financials(pkg, sector, (cp or {}).get("ke_range"))
     return pkg

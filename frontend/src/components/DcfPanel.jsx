@@ -5,6 +5,7 @@ import RangeInput from "./RangeInput.jsx";
 import ResultsView from "./ResultsView.jsx";
 import CapmSteps from "./CapmSteps.jsx";
 import MultiplesCheck from "./MultiplesCheck.jsx";
+import FinancialsPanel from "./FinancialsPanel.jsx";
 
 // Raw inputs the DCF needs. `unit` is what the user types when editing.
 const RAW_FIELDS = [
@@ -63,8 +64,26 @@ const STEPS = [
  * pkg: { name, ticker, fields, history, growth_history, margin_history, defaults, missing, notes }
  * context: "learn" | "play"   (play hides dates so the decision date stays secret)
  */
-export default function DcfPanel({ pkg, context = "learn", onSimulated, initialRanges }) {
+export default function DcfPanel(props) {
+  const [forceDcf, setForceDcf] = useState(false);
+  const { pkg } = props;
+  if (pkg.model === "financials" && pkg.financials && !forceDcf) {
+    return (
+      <>
+        <FinancialsPanel {...props} />
+        <p className="small muted center">
+          <button className="linklike" onClick={() => setForceDcf(true)}>Show the regular FCF DCF anyway</button>{" "}
+          (for comparison; it is the wrong tool for a bank).
+        </p>
+      </>
+    );
+  }
+  return <DcfModel {...props} />;
+}
+
+function DcfModel({ pkg, context = "learn", onSimulated, initialRanges }) {
   const isPlay = context === "play";
+  const [normalized, setNormalized] = useState(false);
   const [values, setValues] = useState(() =>
     Object.fromEntries(RAW_FIELDS.map((f) => [f.key, pkg.fields[f.key]?.value ?? null]))
   );
@@ -73,7 +92,7 @@ export default function DcfPanel({ pkg, context = "learn", onSimulated, initialR
   );
   const [editing, setEditing] = useState(false);
   const [ranges, setRanges] = useState(() => {
-    if (initialRanges) return initialRanges;
+    if (initialRanges?.revenue_growth) return initialRanges;
     const d = pkg.defaults;
     return Object.fromEntries(STEPS.map((s) => [s.key, { low: d[s.key].low, mode: d[s.key].mode, high: d[s.key].high }]));
   });
@@ -97,6 +116,7 @@ export default function DcfPanel({ pkg, context = "learn", onSimulated, initialR
     const d = pkg.defaults;
     setRanges(Object.fromEntries(STEPS.map((s) => [s.key, { low: d[s.key].low, mode: d[s.key].mode, high: d[s.key].high }])));
     setResult(null);
+    setNormalized(false);
   };
 
   const run = async () => {
@@ -234,6 +254,32 @@ export default function DcfPanel({ pkg, context = "learn", onSimulated, initialR
               {historyChips(s.history)}
             </div>
           )}
+          {s.key === "fcf_margin" && pkg.negative_fcf && pkg.normalized_margin && (
+            <div className={`callout ${normalized ? "callout-warn" : "callout-info"}`}>
+              <p>
+                <b>Negative free cash flow.</b> The latest year's FCF margin is {pct(pkg.last_fcf_margin)}. With the
+                default range (this company's own history, including that year) the DCF may say the stock is worth
+                little or nothing, even if the negative year came from a one-off spending burst.
+              </p>
+              <label className="check">
+                <input type="checkbox" checked={normalized} onChange={(e) => {
+                  const on = e.target.checked;
+                  setNormalized(on);
+                  const src = on ? pkg.normalized_margin : pkg.defaults.fcf_margin;
+                  setRanges((r) => ({ ...r, fcf_margin: { low: src.low, mode: src.mode, high: src.high } }));
+                  setResult(null);
+                }} />{" "}
+                Use a normalized margin instead: {pct(pkg.normalized_margin.low)} to {pct(pkg.normalized_margin.high)},
+                most likely {pct(pkg.normalized_margin.mode)} ({pkg.normalized_margin.basis.replace("Normalized: ", "")}).
+              </label>
+              {normalized && (
+                <p className="warn-text small">
+                  Warning: you are assuming the latest negative year is temporary. That is a judgment call, not data. If
+                  the spending is permanent, this overstates the value.
+                </p>
+              )}
+            </div>
+          )}
           {s.key === "wacc" && <CapmSteps capm={pkg.capm} context={context} />}
           <RangeInput
             value={ranges[s.key]}
@@ -245,7 +291,9 @@ export default function DcfPanel({ pkg, context = "learn", onSimulated, initialR
               setResult(null);
             }}
           />
-          <p className="tiny muted">Default: {pkg.defaults[s.key].basis}.</p>
+          <p className="tiny muted">
+            {s.key === "fcf_margin" && normalized ? `Using: ${pkg.normalized_margin.basis}.` : `Default: ${pkg.defaults[s.key].basis}.`}
+          </p>
           {s.key === "terminal_growth" && tgWarn && !tgImpossible && (
             <p className="warn-text small">
               Some draws will have terminal growth ≥ WACC. Those are invalid, so they'll be skipped and re-drawn.
