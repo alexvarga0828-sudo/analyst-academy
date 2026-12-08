@@ -3,6 +3,8 @@ import { api } from "../api.js";
 import { count, money, niceDate, pct, price } from "../format.js";
 import RangeInput from "./RangeInput.jsx";
 import ResultsView from "./ResultsView.jsx";
+import CapmSteps from "./CapmSteps.jsx";
+import MultiplesCheck from "./MultiplesCheck.jsx";
 
 // Raw inputs the DCF needs. `unit` is what the user types when editing.
 const RAW_FIELDS = [
@@ -46,7 +48,7 @@ const STEPS = [
     title: "WACC (discount rate)",
     min: 0.04, max: 0.15,
     text:
-      "The weighted average cost of capital is the yearly return investors demand for the risk of owning the business. We use it to translate future cash into today's dollars: a higher WACC makes future cash worth less today, so fair value drops. Most large US companies land between 7% and 10%.",
+      "The weighted average cost of capital is the yearly return investors demand for the risk of owning the business. We use it to translate future cash into today's dollars: a higher WACC makes future cash worth less today, so fair value drops. Below it is built step by step from CAPM (cost of equity), the company's cost of debt, and how much of the company is funded by each.",
   },
   {
     key: "terminal_growth",
@@ -232,6 +234,7 @@ export default function DcfPanel({ pkg, context = "learn", onSimulated, initialR
               {historyChips(s.history)}
             </div>
           )}
+          {s.key === "wacc" && <CapmSteps capm={pkg.capm} context={context} />}
           <RangeInput
             value={ranges[s.key]}
             min={s.min}
@@ -296,6 +299,7 @@ export default function DcfPanel({ pkg, context = "learn", onSimulated, initialR
       <div id={`results-${pkg.ticker || "play"}`}>
         {result && <ResultsView result={result} priceLabel={isPlay ? "Decision-date price" : "Current price"} />}
       </div>
+      <MultiplesCheck m={pkg.multiples} result={result} isPlay={isPlay} />
     </div>
   );
 }

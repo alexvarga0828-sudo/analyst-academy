@@ -17,6 +17,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+import capm
 import data
 from build_dataset import COMPANIES
 
@@ -32,7 +33,7 @@ def main(argv):
     packages, failed = {}, []
     for t in dict.fromkeys(tickers):
         try:
-            pkg = data.load_current(t)
+            pkg = capm.learn_extras(data.load_current(t))
             if pkg["fields"]["revenue"]["value"] is None or pkg["fields"]["price"]["value"] is None:
                 raise LookupError("missing revenue or price")
             packages[t] = pkg

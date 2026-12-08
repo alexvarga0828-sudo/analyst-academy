@@ -62,8 +62,40 @@ function playPackage(c, blind) {
     revenue: h.revenue,
     fcf: h.fcf,
   }));
-  return packageForDcf(blind ? "" : c.ticker, blind ? "Mystery Company" : c.name, fields, history,
+  const pkg = packageForDcf(blind ? "" : c.ticker, blind ? "Mystery Company" : c.name, fields, history,
     snap.growth_history, snap.margin_history);
+  Object.assign(pkg, publicView(snap.capm, snap.multiples, blind));
+  if (pkg.capm) pkg.defaults.wacc = pkg.capm.wacc_range;
+  return pkg;
+}
+
+// Mirrors capm.public_view: values only, no dates, filing links or fiscal years.
+function publicView(cp, mp, blind) {
+  const v = (x) => (x == null ? null : typeof x === "object" ? x.value : x);
+  const out = { capm: null, multiples: null };
+  if (cp && cp.wacc != null) {
+    out.capm = {
+      rf: v(cp.rf), beta: cp.beta.value, beta_se: cp.beta.se, beta_n: cp.beta.n,
+      erp: cp.erp, erp_note: cp.erp_note, ke: cp.ke,
+      interest: v(cp.interest), debt_value: cp.debt_value, kd_raw: cp.kd_raw, kd: cp.kd,
+      tax_expense: v(cp.tax_expense), pretax_income: v(cp.pretax_income), tax_rate: cp.tax_rate,
+      kd_after_tax: cp.kd_after_tax, equity_value: cp.equity_value, weight_equity: cp.weight_equity,
+      weight_debt: cp.weight_debt, wacc: cp.wacc, beta_range: cp.beta_range, wacc_range: cp.wacc_range,
+      notes: cp.notes || [],
+    };
+  }
+  if (mp && mp.own) {
+    const own = Object.fromEntries(["pe", "ev_ebitda", "ebitda", "eps", "ev", "price", "ebitda_basis"].map((k) => [k, mp.own[k]]));
+    own.ticker = blind ? null : mp.own.ticker;
+    out.multiples = {
+      own,
+      peers: mp.peers.map((p) => ({ ticker: p.ticker, pe: p.pe, ev_ebitda: p.ev_ebitda })),
+      peer_median_pe: mp.peer_median_pe, peer_median_ev_ebitda: mp.peer_median_ev_ebitda,
+      n_peers_pe: mp.n_peers_pe, n_peers_ev: mp.n_peers_ev,
+      implied_price_pe: mp.implied_price_pe, implied_price_ev_ebitda: mp.implied_price_ev_ebitda,
+    };
+  }
+  return out;
 }
 
 function shuffle(a) {
@@ -161,6 +193,7 @@ export const staticApi = {
       analyzed: !!call.analyzed,
       actual_next_year_growth: actual,
       growth_sentence: call.analyzed ? growthSentence(call.assumed_growth, actual) : null,
+      baselines: r.baselines || null,
     };
   },
 

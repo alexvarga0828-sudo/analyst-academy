@@ -1,0 +1,191 @@
+{
+ "look_ahead": {
+  "cards": 47,
+  "values_checked": 795,
+  "history_rows_checked": 280,
+  "violations": [],
+  "min_days_filing_before_decision": 5,
+  "median_days": 147
+ },
+ "sectors": {
+  "Information Technology": 9,
+  "Consumer Discretionary": 6,
+  "Consumer Staples": 6,
+  "Health Care": 6,
+  "Industrials": 6,
+  "Communication Services": 5,
+  "Materials": 2,
+  "Energy": 1,
+  "Financials": 1,
+  "Utilities": 1
+ },
+ "years": {
+  "2015": 2,
+  "2016": 7,
+  "2017": 4,
+  "2018": 4,
+  "2019": 4,
+  "2020": 2,
+  "2021": 8,
+  "2022": 6,
+  "2023": 6
+ },
+ "n_core": 43,
+ "survivorship_cards": [
+  {
+   "id": 44,
+   "ticker": "GE",
+   "name": "General Electric",
+   "sector": "Industrials",
+   "decision_date": "2019-08-30",
+   "long_run": {
+    "start": "2015-01-02",
+    "end": "2024-12-31",
+    "stock_total_return": 0.6167392862603212,
+    "spy_total_return": 2.3957369597505336
+   },
+   "excess_12m": -0.4178916033485377
+  },
+  {
+   "id": 45,
+   "ticker": "LUMN",
+   "name": "Lumen Technologies",
+   "sector": "Communication Services",
+   "decision_date": "2018-01-31",
+   "long_run": {
+    "start": "2015-01-02",
+    "end": "2024-12-31",
+    "stock_total_return": -0.7322441220010818,
+    "spy_total_return": 2.3957369597505336
+   },
+   "excess_12m": -0.009767456406956532
+  },
+  {
+   "id": 46,
+   "ticker": "KHC",
+   "name": "Kraft Heinz",
+   "sector": "Consumer Staples",
+   "decision_date": "2020-10-12",
+   "long_run": {
+    "start": "2015-07-06",
+    "end": "2024-12-31",
+    "stock_total_return": -0.36954950026757283,
+    "spy_total_return": 2.343286814310668
+   },
+   "excess_12m": -0.03540666674489201
+  },
+  {
+   "id": 47,
+   "ticker": "M",
+   "name": "Macy's",
+   "sector": "Consumer Discretionary",
+   "decision_date": "2020-07-14",
+   "long_run": {
+    "start": "2015-01-02",
+    "end": "2024-12-31",
+    "stock_total_return": -0.6088321041033474,
+    "spy_total_return": 2.3957369597505336
+   },
+   "excess_12m": 1.2937805932465074
+  }
+ ],
+ "failed_companies": [
+  {
+   "ticker": "SIVB",
+   "label": "SVB Financial (bank failed March 2023)",
+   "price_rows": 0,
+   "error": "No price history for SIVB"
+  },
+  {
+   "ticker": "BBBY",
+   "label": "Bed Bath & Beyond (bankrupt April 2023)",
+   "price_rows": 0,
+   "error": "No price history for BBBY"
+  },
+  {
+   "ticker": "FRC",
+   "label": "First Republic Bank (failed May 2023)",
+   "price_rows": 0,
+   "error": "No price history for FRC"
+  },
+  {
+   "ticker": "CHK",
+   "label": "Chesapeake Energy (bankrupt June 2020)",
+   "price_rows": 0,
+   "error": "No price history for CHK"
+  },
+  {
+   "ticker": "WBA",
+   "label": "Walgreens Boots Alliance (taken private 2025)",
+   "price_rows": 0,
+   "error": "No price history for WBA"
+  }
+ ],
+ "core_long_run": {
+  "n": 43,
+  "beat_spy": 18,
+  "median_stock": 1.7653747275821483,
+  "worst": {
+   "ticker": "INTC",
+   "start": "2015-01-02",
+   "stock": -0.28127063352198434,
+   "spy": 2.39573670811038
+  },
+  "spy_2015_2024": 2.39573670811038,
+  "best": {
+   "ticker": "NFLX",
+   "start": "2015-01-02",
+   "stock": 16.88055350663282,
+   "spy": 2.39573670811038
+  }
+ },
+ "bank": {
+  "ticker": "JPM",
+  "name": "JPMORGAN CHASE & CO",
+  "sec_fcf": -147782000000.0,
+  "fcf_source": "Yahoo Finance (yfinance)",
+  "fcf_detail": "Free Cash Flow (annual)",
+  "yahoo_fcf": -147782000000.0,
+  "yahoo_fcf_date": "2025-12-31",
+  "revenue": 182447000000,
+  "total_debt": 531499000000,
+  "total_debt_detail": "us-gaap:LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities + us-gaap:ShortTermBorrowings",
+  "cash": 326271000000,
+  "notes": [
+   "Free cash flow is not in the SEC data; filled in from Yahoo Finance (not checked against a filing)."
+  ]
+ },
+ "financials_in_deck": [
+  {
+   "ticker": "MA",
+   "name": "Mastercard"
+  }
+ ],
+ "skipped_when_building": [
+  {
+   "ticker": "NVDA",
+   "reason": "missing fcf before 2016-07-25",
+   "return_2015_2024": 276.9504371408006
+  },
+  {
+   "ticker": "GOOGL",
+   "reason": "missing shares before 2017-08-10",
+   "return_2015_2024": 6.175383119771693
+  },
+  {
+   "ticker": "XOM",
+   "reason": "missing shares before 2020-02-25",
+   "return_2015_2024": 0.7915636706949611
+  },
+  {
+   "ticker": "V",
+   "reason": "missing shares before 2022-01-18",
+   "return_2015_2024": 4.1158492351759515
+  },
+  {
+   "ticker": "NEE",
+   "reason": "missing fcf before 2015-07-07",
+   "return_2015_2024": 2.4703693130227196
+  }
+ ]
+}

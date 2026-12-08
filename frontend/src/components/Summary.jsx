@@ -1,5 +1,6 @@
 import React from "react";
 import { pct } from "../format.js";
+import { VsBaselines, Calibration } from "./Benchmarks.jsx";
 
 const acc = (rs) => (rs.length ? rs.filter((r) => r.is_right).length / rs.length : null);
 const frac = (rs) => `${rs.filter((r) => r.is_right).length}/${rs.length}`;
@@ -98,6 +99,9 @@ export default function Summary({ results, onAgain }) {
           <div className="tile-sub">correct in a row</div>
         </div>
       </div>
+
+      <VsBaselines results={results} />
+      <Calibration results={results} />
 
       <section className="panel">
         <h3>Patterns</h3>

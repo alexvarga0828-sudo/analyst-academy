@@ -199,6 +199,23 @@ def validate(dataset: dict) -> list:
                 violations.append(f"{label}: {k} dated {fl['date']} is AFTER the decision date")
             if fl.get("filed") and _d(fl["filed"]) >= d:
                 violations.append(f"{label}: {k} filed {fl['filed']} is not before the decision date")
+        cp = c["snapshot"].get("capm")
+        if cp:
+            if cp["rf"].get("date") and _d(cp["rf"]["date"]) > d:
+                violations.append(f"{label}: risk-free rate dated {cp['rf']['date']} is after the decision date")
+            if cp["beta"].get("window") and _d(cp["beta"]["window"][1]) > d:
+                violations.append(f"{label}: beta window ends {cp['beta']['window'][1]}, after the decision date")
+            for k in ("interest", "tax_expense", "pretax_income"):
+                x = cp.get(k)
+                if x and x.get("filed") and _d(x["filed"]) >= d:
+                    violations.append(f"{label}: CAPM input {k} filed {x['filed']} is not before the decision date")
+        mp = c["snapshot"].get("multiples")
+        if mp:
+            for p in mp["peers"] + ([mp["own"]] if mp.get("own") else []):
+                if _d(p["price_date"]) > d:
+                    violations.append(f"{label}: multiples price for {p['ticker']} dated {p['price_date']} is after D")
+                if p.get("fiscal_year_end") and _d(p["fiscal_year_end"]) > d:
+                    violations.append(f"{label}: {p['ticker']} fiscal year {p['fiscal_year_end']} ends after D")
         for h in c["snapshot"]["history"]:
             if _d(h["end"]) > d or _d(h["filed"]) >= d:
                 violations.append(f"{label}: history year {h['end']} (filed {h['filed']}) "
@@ -214,11 +231,28 @@ def main(argv=None):
     ap.add_argument("--fixed-date", default=None, help="use this one decision date for every card")
     ap.add_argument("--out", default=str(data.PLAY_PATH))
     ap.add_argument("--validate-only", action="store_true")
+    ap.add_argument("--add-baselines", metavar="BACKTEST_JSON", default=None,
+                    help="store baseline calls (from a backtest file) in each card's reveal block")
+    ap.add_argument("--add-capm", action="store_true",
+                    help="add CAPM/WACC steps and peer multiples to every card in --out")
+    ap.add_argument("--add-survivorship", action="store_true",
+                    help="append the SURVIVORSHIP cards (random dates) to --out")
+    ap.add_argument("--keep-dates", action="store_true",
+                    help="rebuild every card in --out at its existing decision date")
     args = ap.parse_args(argv)
 
     if args.validate_only:
         ds = json.loads(open(args.out).read())
         return report(validate(ds), len(ds["companies"]))
+
+    if args.keep_dates:
+        return rebuild_keep_dates(args.out)
+    if args.add_baselines:
+        return add_baselines(args.out, args.add_baselines)
+    if args.add_capm:
+        return add_capm(args.out)
+    if args.add_survivorship:
+        return add_survivorship_cards(args.out)
 
     rng = random.Random(args.seed)
     start, end = _d(args.start), _d(args.end)
@@ -274,6 +308,130 @@ def main(argv=None):
         json.dump(dataset, fh, indent=1)
     print(f"\nWrote {len(cards)} companies to {args.out} ({len(failures)} skipped)")
     return report(validate(dataset), len(cards))
+
+
+# Companies that stayed listed but did badly over 2015-2024, added to make the
+# survivorship problem visible. Their decision dates come from the same
+# random process as every other card (not picked just before a crash).
+# Truly failed companies (SVB, Bed Bath & Beyond, First Republic) cannot be
+# added: Yahoo Finance has no price history for delisted tickers.
+SURVIVORSHIP = [
+    ("GE", "Industrials", None, "General Electric"),
+    ("VFC", "Consumer Discretionary", None, "V.F. Corp"),
+    ("LUMN", "Communication Services", None, "Lumen Technologies"),
+    ("KHC", "Consumer Staples", None, "Kraft Heinz"),
+    ("M", "Consumer Discretionary", None, "Macy's"),
+]
+
+
+def add_survivorship_cards(path, seed=4242, start="2015-01-01", end="2023-12-31") -> int:
+    ds = json.loads(open(path).read())
+    ds["companies"] = [c for c in ds["companies"] if not c.get("survivorship_card")]
+    rng = random.Random(seed)
+    s, e = _d(start), _d(end)
+    spy = data.price_history("SPY", start=str(s - timedelta(days=400)), end=str(e + timedelta(days=380)))
+    added = []
+    for ticker, sector, cik, name in SURVIVORSHIP:
+        prices = data.price_history(ticker, start=str(s - timedelta(days=400)), end=str(e + timedelta(days=380)))
+        card, err = None, None
+        for _ in range(6):
+            raw = s + timedelta(days=rng.randrange((e - s).days + 1))
+            try:
+                card = build_card(len(ds["companies"]) + 1, ticker, sector, cik, name,
+                                  trading_day_on_or_after(spy.index, raw), spy, prices)
+                break
+            except Exception as ex:
+                err = ex
+        if not card:
+            print(f"  skip {ticker}: {err}")
+            continue
+        # How badly did it do? Total return over the whole 2015-2024 window.
+        card["survivorship_card"] = True
+        lr0 = max(date(2015, 1, 2), prices.index[0].date())  # KHC only listed in July 2015
+        card["long_run"] = {"start": lr0.isoformat(), "end": "2024-12-31",
+                            "stock_total_return": data.total_return(prices, lr0, date(2024, 12, 31)),
+                            "spy_total_return": data.total_return(spy, lr0, date(2024, 12, 31))}
+        ds["companies"].append(card)
+        added.append(card)
+        r = card["reveal"]
+        print(f"  #{card['id']} {ticker} {card['decision_date']} stock {r['stock_return_12m']:+.1%} "
+              f"SPY {r['spy_return_12m']:+.1%}; 2015-2024 {card['long_run']['stock_total_return']:+.1%} "
+              f"vs SPY {card['long_run']['spy_total_return']:+.1%}")
+    ds["meta"]["count"] = len(ds["companies"])
+    ds["meta"]["survivorship_cards"] = [c["ticker"] for c in added]
+    with open(path, "w") as fh:
+        json.dump(ds, fh, indent=1)
+    return report(validate(ds), len(ds["companies"]))
+
+
+def add_capm(path) -> int:
+    """Add the CAPM/WACC steps and the peer multiples to every card, using
+    only data known on the card's decision date (see capm.py)."""
+    import capm
+    ds = json.loads(open(path).read())
+    for c in ds["companies"]:
+        f = c["snapshot"]["fields"]
+        d = _d(c["decision_date"])
+        c["snapshot"]["capm"] = capm.wacc_block(c["ticker"], c["cik"], d, f["price"]["value"],
+                                                f["shares"]["value"], f["total_debt"]["value"])
+        c["snapshot"]["multiples"] = capm.multiples_block(c["ticker"], c["cik"], c["sector"], d, COMPANIES)
+        w, m = c["snapshot"]["capm"], c["snapshot"]["multiples"]
+        print(f"  #{c['id']:>2} {c['ticker']:<5} WACC {w['wacc'] if w['wacc'] is None else round(w['wacc'] * 100, 2)}%  "
+              f"peers {m['n_peers_pe']}/{m['n_peers_ev']}")
+    with open(path, "w") as fh:
+        json.dump(ds, fh, indent=1, default=str)
+    return report(validate(ds), len(ds["companies"]))
+
+
+def add_baselines(path, backtest_file) -> int:
+    """Store simple-strategy calls in each card's reveal block (served only
+    after the player's call) so the game summary can compare the player with
+    them on the same cards. Taken from the backtest of the app's default
+    'Analyze it' setup (CAPM WACC), all cards."""
+    ds = json.loads(open(path).read())
+    rows = {r["id"]: r for r in json.loads(open(backtest_file).read())["rows"]}
+    for c in ds["companies"]:
+        r = rows[c["id"]]
+        c["reveal"]["baselines"] = {
+            "dcf_call": r["dcf_game_call"], "dcf_prob_undervalued": r["prob_undervalued"],
+            "momentum_call": "buy" if r["momentum_says_beat"] else "sell",
+            "stock_trailing_12m": r["stock_trailing_12m"], "spy_trailing_12m": r["spy_trailing_12m"],
+        }
+    with open(path, "w") as fh:
+        json.dump(ds, fh, indent=1, default=str)
+    print(f"Added baseline calls to {len(ds['companies'])} cards from {backtest_file}")
+    return 0
+
+
+def rebuild_keep_dates(path) -> int:
+    """Re-run build_card for every existing card at its existing decision date
+    (used after a data-pipeline fix, so the deck and the backtest keep the
+    same dates). Extra keys on a card (e.g. survivorship_card) are kept."""
+    ds = json.loads(open(path).read())
+    dates = [_d(c["decision_date"]) for c in ds["companies"]]
+    lo, hi = min(dates) - timedelta(days=400), max(dates) + timedelta(days=380)
+    spy = data.price_history("SPY", start=str(lo), end=str(hi))
+    out, changes = [], []
+    for old in ds["companies"]:
+        prices = data.price_history(old["ticker"], start=str(lo), end=str(hi))
+        new = build_card(old["id"], old["ticker"], old["sector"], old["cik"], old["name"],
+                         _d(old["decision_date"]), spy, prices)
+        for k, v in old.items():
+            if k not in new:
+                new[k] = v
+        for k, fl in new["snapshot"]["fields"].items():
+            a = old["snapshot"]["fields"].get(k, {}).get("value")
+            b = fl.get("value")
+            if a != b and not (isinstance(a, float) and isinstance(b, float) and abs(a - b) < 1e-9 * max(1, abs(a))):
+                changes.append(f"  #{old['id']} {old['ticker']} {k}: {a} -> {b}")
+        out.append(new)
+    ds["companies"] = out
+    ds["meta"]["rebuilt_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    with open(path, "w") as fh:
+        json.dump(ds, fh, indent=1)
+    print(f"Rebuilt {len(out)} cards at their existing dates. Changed fields:")
+    print("\n".join(changes) if changes else "  none")
+    return report(validate(ds), len(out))
 
 
 def report(violations, n) -> int:

@@ -149,11 +149,17 @@ CASH_TAGS = ["CashAndCashEquivalentsAtCarryingValue",
 STI_TAGS = ["ShortTermInvestments", "MarketableSecuritiesCurrent",
             "AvailableForSaleSecuritiesDebtSecuritiesCurrent"]
 # Debt: total long-term debt (incl. current portion) if reported, else parts.
+# Tickers whose SEC ticker-map entry points at the wrong registrant.
+SEC_CIK_OVERRIDES = {"XOM": 34088}
+
 LTD_TOTAL_TAGS = ["LongTermDebt", "LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities",
                   "DebtLongtermAndShorttermCombinedAmount"]
-LTD_NONCURRENT_TAGS = ["LongTermDebtNoncurrent", "LongTermDebtAndCapitalLeaseObligations"]
+# Some filers (e.g. Oracle) report borrowings as "notes payable" rather than
+# "long-term debt", so those tags are listed after the standard ones.
+LTD_NONCURRENT_TAGS = ["LongTermDebtNoncurrent", "LongTermDebtAndCapitalLeaseObligations",
+                       "LongTermNotesPayable", "LongTermNotesAndLoans"]
 LTD_CURRENT_TAGS = ["LongTermDebtCurrent", "LongTermDebtAndCapitalLeaseObligationsCurrent",
-                    "DebtCurrent"]
+                    "DebtCurrent", "NotesPayableCurrent"]
 STD_TAGS = ["ShortTermBorrowings", "CommercialPaper"]
 
 
@@ -328,6 +334,10 @@ def sec_fundamentals(ticker: str, before: Optional[date] = None,
     debt_parts, bs_end = [], None
     tot = latest_instant(facts, LTD_TOTAL_TAGS, before)
     nonc = latest_instant(facts, LTD_NONCURRENT_TAGS, before)
+    # A total of exactly 0 next to positive noncurrent debt is a tagging
+    # artifact (Oracle's FY2022 10-K tags LongTermDebt = 0), so ignore it.
+    if tot and tot["val"] == 0 and nonc and nonc["val"] > 0:
+        tot = None
     if tot and (not nonc or tot["end"] >= nonc["end"]):
         debt_parts, bs_end = [tot], tot["end"]
     elif nonc:
@@ -336,8 +346,16 @@ def sec_fundamentals(ticker: str, before: Optional[date] = None,
         cur = latest_instant(facts, LTD_CURRENT_TAGS, before, on_end=bs_end)
         if cur:
             debt_parts.append(cur)
+    # If the latest debt line is much older than the latest balance sheet,
+    # the company stopped reporting debt (e.g. Meta after 2013 had none).
+    # Anchor on the latest balance sheet instead of an old debt figure, so
+    # cash and equity are not years out of date.
+    eq_latest = latest_instant(facts, EQUITY_TAGS, before)
+    if bs_end and eq_latest and (date.fromisoformat(eq_latest["end"])
+                                 - date.fromisoformat(bs_end)).days > 200:
+        debt_parts, bs_end = [], None
     if bs_end is None:
-        eq0 = latest_instant(facts, EQUITY_TAGS, before)
+        eq0 = eq_latest
         bs_end = eq0["end"] if eq0 else None
         cur = latest_instant(facts, LTD_CURRENT_TAGS, before, on_end=bs_end) if bs_end else None
         if cur:
@@ -351,8 +369,13 @@ def sec_fundamentals(ticker: str, before: Optional[date] = None,
                                 filed=max(p["filed"] for p in debt_parts), source=SEC_SOURCE,
                                 detail=" + ".join(f"us-gaap:{p['tag']}" for p in debt_parts),
                                 url=filing_url(cik, debt_parts[0].get("accn")))
+    elif bs_end:
+        # No debt line items on the latest balance sheet: the company reports
+        # no borrowings. Record 0 and say so.
+        f["total_debt"] = field(0, date=bs_end, filed=eq_latest["filed"], source=SEC_SOURCE,
+                                detail=f"No debt line items on the balance sheet dated {bs_end} (treated as 0)",
+                                url=filing_url(cik, eq_latest.get("accn")))
     else:
-        # Some companies genuinely carry no debt; flag it so the user can check.
         f["total_debt"] = field(None, source=SEC_SOURCE, detail="No debt tags found")
     cash = latest_instant(facts, CASH_TAGS, before, on_end=bs_end) or latest_instant(facts, CASH_TAGS, before)
     sti = latest_instant(facts, STI_TAGS, before, on_end=cash["end"]) if cash else None
@@ -441,16 +464,16 @@ def _yf_row(df: Optional[pd.DataFrame], names: List[str]):
 def load_current(ticker: str) -> dict:
     """Latest annual numbers + current price for Learn mode.
 
-    Yahoo Finance first; any field Yahoo is missing is filled from SEC
-    filings; anything still missing is returned with value None so the UI
-    can ask the user to type it in.
+    SEC filings first (the same pipeline and definitions Play uses, so Learn
+    and Play numbers mean the same thing). Yahoo Finance supplies the current
+    price and fills any field SEC lacks; Yahoo's own figures are kept under
+    "yahoo" so the two sources can be compared. Anything still missing is
+    returned with value None so the UI can ask the user to type it in.
     """
     import yfinance as yf
 
     ticker = ticker.strip().upper()
     notes: List[str] = []
-    fields: Dict[str, dict] = {}
-    history: List[dict] = []
     t = yf.Ticker(ticker)
 
     def safe(fn, label):
@@ -460,10 +483,21 @@ def load_current(ticker: str) -> dict:
             notes.append(f"Yahoo {label} unavailable ({type(e).__name__}).")
             return None
 
+    # ---- SEC (primary) ----
+    name, sec = ticker, None
+    try:
+        sec = sec_fundamentals(ticker, cik=SEC_CIK_OVERRIDES.get(ticker))
+        name = sec["name"]
+    except Exception as e:
+        notes.append(f"SEC data unavailable ({e}); using Yahoo Finance instead.")
+    keys = ("revenue", "fcf", "total_debt", "cash", "shares")
+    fields: Dict[str, dict] = {k: (dict(sec["fields"][k]) if sec else field(None)) for k in keys}
+    history: List[dict] = [dict(h) for h in sec["history"]] if sec else []
+
+    # ---- Yahoo (comparison + gap filling) ----
     inc = safe(lambda: t.income_stmt, "income statement")
     cf = safe(lambda: t.cashflow, "cash flow statement")
     bs = safe(lambda: t.balance_sheet, "balance sheet")
-
     rev, rev_name = _yf_row(inc, ["Total Revenue", "Operating Revenue"])
     fcf, fcf_name = _yf_row(cf, ["Free Cash Flow"])
     debt, debt_name = _yf_row(bs, ["Total Debt"])
@@ -471,25 +505,33 @@ def load_current(ticker: str) -> dict:
                                    "Cash And Cash Equivalents"])
     shs, shs_name = _yf_row(bs, ["Ordinary Shares Number", "Share Issued"])
 
-    def last(series, name, label):
+    def last(series, nm, label):
         if series is None:
             return field(None, source=YF_SOURCE, detail=label)
         return field(float(series.iloc[-1]), date=series.index[-1], source=YF_SOURCE,
-                     detail=f"{name} (annual)")
+                     detail=f"{nm} (annual)")
 
-    fields["revenue"] = last(rev, rev_name, "Total Revenue")
-    fields["fcf"] = last(fcf, fcf_name, "Free Cash Flow")
-    fields["total_debt"] = last(debt, debt_name, "Total Debt")
-    fields["cash"] = last(cash, cash_name, "Cash")
-    fields["shares"] = last(shs, shs_name, "Shares outstanding")
-
-    if rev is not None:
+    yahoo = {"revenue": last(rev, rev_name, "Total Revenue"),
+             "fcf": last(fcf, fcf_name, "Free Cash Flow"),
+             "total_debt": last(debt, debt_name, "Total Debt"),
+             "cash": last(cash, cash_name, "Cash"),
+             "shares": last(shs, shs_name, "Shares outstanding")}
+    for k in keys:
+        if fields[k].get("value") is None and yahoo[k]["value"] is not None:
+            fields[k] = dict(yahoo[k])
+            label = {"fcf": "Free cash flow", "total_debt": "Total debt", "cash": "Cash",
+                     "revenue": "Revenue", "shares": "Shares"}[k]
+            notes.append(f"{label} is not in the SEC data; "
+                         "filled in from Yahoo Finance (not checked against a filing).")
+    if len(history) < 2 and rev is not None:
+        history = []
         for d, v in rev.items():
             fv = fcf.get(d) if fcf is not None else None
             history.append({"end": _ds(d), "revenue": float(v),
                             "fcf": float(fv) if fv is not None and pd.notna(fv) else None})
+        notes.append("Revenue/FCF history from Yahoo Finance (SEC history too short).")
 
-    # Current price
+    # Current price (Yahoo)
     price_val, price_date = None, None
     try:
         h = t.history(period="5d", auto_adjust=False)
@@ -497,31 +539,16 @@ def load_current(ticker: str) -> dict:
             price_val, price_date = float(h["Close"].iloc[-1]), h.index[-1]
     except Exception as e:
         notes.append(f"Yahoo price unavailable ({type(e).__name__}).")
-    fields["price"] = field(price_val, date=price_date, source=YF_SOURCE,
-                            detail="Last close")
-
-    # Fill gaps from SEC
-    name = ticker
-    sec = None
-    try:
-        sec = sec_fundamentals(ticker)
-        name = sec["name"]
-    except Exception as e:
-        notes.append(f"SEC data unavailable ({e}).")
-    if sec:
-        for k in ("revenue", "fcf", "total_debt", "cash", "shares"):
-            if fields[k]["value"] is None and sec["fields"][k]["value"] is not None:
-                fields[k] = dict(sec["fields"][k])
-                notes.append(f"{k.replace('_', ' ').title()} filled in from SEC filings.")
-        if len(history) < 2:
-            history = sec["history"]
+    fields["price"] = field(price_val, date=price_date, source=YF_SOURCE, detail="Last close")
 
     history.sort(key=lambda h: h["end"])
     growth_hist = [b["revenue"] / a["revenue"] - 1 for a, b in zip(history, history[1:])
                    if a["revenue"]]
     margin_hist = [h["fcf"] / h["revenue"] for h in history if h["fcf"] is not None and h["revenue"]]
 
-    return package_for_dcf(ticker, name, fields, history, growth_hist, margin_hist, notes)
+    out = package_for_dcf(ticker, name, fields, history, growth_hist, margin_hist, notes)
+    out["yahoo"] = yahoo
+    return out
 
 
 def package_for_dcf(ticker, name, fields, history, growth_hist, margin_hist, notes=None) -> dict:

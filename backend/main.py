@@ -20,6 +20,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+import capm
 import data
 import engine
 
@@ -74,6 +75,10 @@ def _play_dcf_package(c: dict, blind: bool) -> dict:
     pkg = data.package_for_dcf("" if blind else c["ticker"], label, fields, history,
                                snap["growth_history"], snap["margin_history"])
     pkg["fields"]["net_debt"]["date"] = None
+    extra = capm.public_view(snap.get("capm"), snap.get("multiples"), blind)
+    pkg.update(extra)
+    if extra["capm"]:
+        pkg["defaults"]["wacc"] = extra["capm"]["wacc_range"]
     return pkg
 
 
@@ -96,6 +101,7 @@ def learn(ticker: str):
     pkg = data.load_current(t)
     if pkg["fields"]["revenue"]["value"] is None and pkg["fields"]["price"]["value"] is None:
         raise HTTPException(404, f"Couldn't find data for '{t}'. Check the ticker symbol.")
+    pkg = capm.learn_extras(pkg)
     _learn_cache[t] = (time.time(), pkg)
     return pkg
 
@@ -223,6 +229,7 @@ def reveal(card_id: int, call: Call):
         "analyzed": call.analyzed,
         "actual_next_year_growth": actual_g,
         "growth_sentence": growth_sentence(call.assumed_growth, actual_g) if call.analyzed else None,
+        "baselines": r.get("baselines"),
     }
 
 

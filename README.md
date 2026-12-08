@@ -71,22 +71,23 @@ export SEC_USER_AGENT="Your Name you@example.com"
 
 | What | Source |
 |---|---|
-| Prices, total returns, latest statements (Learn) | Yahoo Finance via `yfinance` |
-| Historical fundamentals (Play), plus fallback for Learn | SEC EDGAR XBRL *company facts* (`data.sec.gov`) |
+| Prices, total returns, 10-year Treasury yield (`^TNX`) | Yahoo Finance via `yfinance` |
+| Fundamentals for **both** Learn and Play | SEC EDGAR XBRL *company facts* (`data.sec.gov`) |
+| Learn fallback when SEC lacks a field (labelled in the app) | Yahoo Finance statements |
 
 Why the SEC for Play: yfinance only returns about the last 4–5 years of statements, so it can't reach back to 2015. SEC company facts include every value a company has ever filed, **with the date it was filed**. That is what makes a strict no-look-ahead rule possible.
 
 Definitions used:
 
 - **FCF** = operating cash flow − capital expenditures
-- **Total debt** = long-term debt (including current portion) + short-term borrowings/commercial paper, from the latest 10-K or 10-Q filed before the date
+- **Total debt** = long-term debt or notes payable (including current portion) + short-term borrowings/commercial paper, from the latest 10-K or 10-Q filed before the date. Lease liabilities are **not** included (Yahoo's "Total Debt" includes them).
 - **Cash** = cash & equivalents + short-term investments
 - **P/E** = decision-date price ÷ diluted EPS of the latest fiscal year
 - **Shares** (Play) = diluted weighted-average shares from the same 10-K
 
 The decision-date price is the price **as quoted that day**, with later stock splits undone, so it lines up with the EPS and share count reported at the time. Returns use dividend-adjusted closes.
 
-If a field is missing for a ticker in Learn mode, the app tries the SEC as a fallback. If it's still missing, the row is highlighted and you can type the value in (money and shares in millions).
+Learn uses the same SEC pipeline as Play, so the two modes use the same definitions. If a field is missing from the SEC data, Learn falls back to Yahoo Finance and says so. If it's still missing, the row is highlighted and you can type the value in (money and shares in millions).
 
 ## Play dataset (`backend/build_dataset.py`)
 
@@ -105,7 +106,7 @@ For each of ~48 large US companies across 10 sectors it picks a random trading d
 - **reveal**: next-12-month total return for the stock and SPY, and the actual next-fiscal-year revenue growth.
 - name and sector, stored separately so they can be hidden.
 
-If a company's filings can't support a given date, the builder retries with another random date. If it still fails after 6 tries, the company is skipped and listed in `meta.skipped`. The shipped file has 43 companies. NVDA (custom capex tag in those years), GOOGL and V (multi-class share counts), XOM (re-registered under a new CIK; the old one is pinned but lacked share data) and NEE (capex tag) were skipped.
+If a company's filings can't support a given date, the builder retries with another random date. If it still fails after 6 tries, the company is skipped and listed in `meta.skipped`. The shipped file has 43 companies plus 4 survivorship-bias cards (flagged `survivorship_card`). NVDA (custom capex tag in those years), GOOGL and V (multi-class share counts), XOM (re-registered under a new CIK; the old one is pinned but lacked share data) and NEE (capex tag) were skipped.
 
 ### Strict no-look-ahead rule
 
@@ -113,13 +114,33 @@ If a company's filings can't support a given date, the builder retries with anot
 - The `/api/play/deck` endpoint sends **values only**. It strips all dates, filing dates and links, since those would hint at the year. Blind mode also leaves the name and ticker out of the API response, not just the UI.
 - Future data (returns, next-year growth) only leaves the server through `/api/play/reveal/{id}`, after a call is made.
 
+## Research pages and scripts
+
+| Page | Script (in `backend/`) | Output (`frontend/public/research/`) |
+|---|---|---|
+| Does the DCF work? | `python backtest.py` · `--wacc capm` · `--all` (adds survivorship cards) | `backtest*.json` |
+| How we verified the data | `python verify_filings.py` (opens the actual 10-K/10-Q on sec.gov) | `verification.json` |
+| Biases & limitations | `python research_stats.py` | `biases.json` |
+| How AI was used | (no script; reads the files above) | |
+
+Dataset maintenance commands:
+
+```bash
+python build_dataset.py --keep-dates          # rebuild every card at its existing date after a pipeline fix
+python build_dataset.py --add-survivorship    # append the GE / LUMN / KHC / M cards (random dates)
+python build_dataset.py --add-capm            # CAPM WACC steps + peer multiples per card (capm.py)
+python build_dataset.py --add-baselines ../frontend/public/research/backtest_capm_all.json
+```
+
+**CAPM WACC (`capm.py`)**: rf = 10-year Treasury yield on the date; beta = OLS of 60 monthly returns vs SPY ending on the date (range = beta ± 1 standard error); ERP = 5% (**an assumption**); Kd = interest expense ÷ debt, held between rf and rf + 6 points; tax = income tax ÷ pre-tax income (statutory rate if unusable); weights = market equity vs book debt. The WACC range is floored at 5% so it stays clear of terminal growth. **Multiples**: P/E and EV/EBITDA vs the median of same-sector peers on the same date (peers' own filings and prices).
+
 ## Play rules and scoring
 
 - **Buy** is correct if the stock beat SPY by more than 5 percentage points. **Sell** is correct if it trailed by more than 5. **Hold** is correct otherwise.
 - **Scoring:** a right call earns +10. With a confidence *c* (50–100%), a right call earns +10 × c/50 (up to +20) and a wrong call loses 10 × (c − 50)/50 (up to −10). With no confidence set, it's +10 or 0.
 - **Controls:** swipe or drag the card (right = Buy, left = Sell, up = Hold), use the Sell/Hold/Buy buttons, or press the ← ↑ → keys. Press Enter for the next card.
 - If you used **Analyze it**, the reveal compares your revenue-growth range with the actual next-year growth.
-- After 10 cards you get a summary: accuracy, score, best streak, accuracy by sector, and whether Analyze it improved your results.
+- After 10 cards you get a summary: accuracy, score, best streak, how you did against simple strategies on the same cards (follow Analyze it, momentum, always Buy/Sell/Hold, random), how sure you were vs how often you were right, accuracy by sector, and whether Analyze it improved your results.
 
 ## Tests
 
