@@ -30,6 +30,20 @@ N_SIMS = 10_000
 BEAT = 0.05  # the game's +/-5 point rule
 
 
+def check_frozen() -> dict:
+    """Refuse to run if the model code changed after the defaults were frozen."""
+    import freeze_defaults as fz
+    path = fz.OUT
+    if not path.exists():
+        raise SystemExit("Run freeze_defaults.py first: defaults must be frozen before the backtest.")
+    frozen = json.loads(path.read_text())
+    now = fz.fingerprint()
+    if now != frozen["fingerprint"]:
+        raise SystemExit(f"Model code changed after freezing ({frozen['frozen_at']}). "
+                         "The backtest only runs on the frozen model.")
+    return {k: frozen[k] for k in ("frozen_at", "model_commit", "fingerprint")}
+
+
 def dcf_inputs(card: dict, wacc_mode: str):
     """The same inputs the Play-mode 'Analyze it' panel starts from."""
     s = card["snapshot"]
