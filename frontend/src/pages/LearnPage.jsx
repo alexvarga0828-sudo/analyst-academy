@@ -1,10 +1,11 @@
+import BacktestBanner from "../components/BacktestBanner.jsx";
 import React, { useEffect, useState } from "react";
 import { api } from "../api.js";
 import DcfPanel from "../components/DcfPanel.jsx";
 
 const EXAMPLES = ["AAPL", "KO", "NKE", "COST", "JNJ"];
 
-export default function LearnPage() {
+export default function LearnPage({ go }) {
   const [ticker, setTicker] = useState("");
   const [pkg, setPkg] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -41,6 +42,7 @@ export default function LearnPage() {
           how likely it is that the stock is worth more than its price.
         </p>
       </div>
+      <BacktestBanner compact go={go} />
 
       <form
         className="search"

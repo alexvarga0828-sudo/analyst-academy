@@ -1,3 +1,4 @@
+import BacktestBanner from "../components/BacktestBanner.jsx";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "../api.js";
 import DcfPanel from "../components/DcfPanel.jsx";
@@ -21,7 +22,7 @@ function saveBlind(v) {
   }
 }
 
-export default function PlayPage() {
+export default function PlayPage({ go }) {
   const [phase, setPhase] = useState("intro"); // intro | loading | playing | summary
   const [blind, setBlind] = useState(loadBlind);
   const [deck, setDeck] = useState([]);
@@ -168,6 +169,7 @@ export default function PlayPage() {
             <li>Scoring: +10 for a right call. Set a confidence and it scales: at 100% you earn +20 if right but lose 10 if wrong.</li>
             <li>{ROUNDS} cards per game, then a summary of your strengths and blind spots.</li>
           </ul>
+          <BacktestBanner compact go={go} />
           {blindToggle}
           <button className="btn btn-primary btn-lg btn-block" onClick={() => start()} disabled={phase === "loading"}>
             {phase === "loading" ? "Shuffling…" : "Deal the cards"}

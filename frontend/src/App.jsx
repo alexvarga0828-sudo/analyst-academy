@@ -1,3 +1,4 @@
+import BacktestBanner from "./components/BacktestBanner.jsx";
 import React, { useEffect, useState } from "react";
 import LearnPage from "./pages/LearnPage.jsx";
 import PlayPage from "./pages/PlayPage.jsx";
@@ -51,6 +52,7 @@ function ResearchHub({ go }) {
         <h1>Research</h1>
         <p className="lead">Is the app's output valid? The evidence, the weak spots, and how it was built.</p>
       </div>
+      <BacktestBanner go={go} />
       <div className="hub">
         {RESEARCH.map((p) => (
           <button key={p.id} className="hub-item" onClick={() => go(p.id)}>
@@ -122,8 +124,8 @@ export default function App() {
       </header>
 
       <main className="main">
-        {page === "learn" && <LearnPage />}
-        {page === "play" && <PlayPage />}
+        {page === "learn" && <LearnPage go={go} />}
+        {page === "play" && <PlayPage go={go} />}
         {page === "research" && <ResearchHub go={go} />}
         {page === "dcf-test" && <DcfTestPage />}
         {page === "verify" && <VerifyPage />}

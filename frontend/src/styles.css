@@ -401,3 +401,10 @@ p.calc { background: var(--blue-soft); border-radius: 8px; padding: 10px 14px; f
 .tag-code, .tag-data { background: var(--blue-soft); color: var(--navy); }
 
 .chart { overflow: hidden; }
+
+/* backtest banner */
+.bt-banner { border: 1px solid var(--border); border-left: 4px solid var(--navy); background: var(--blue-soft); border-radius: 10px; padding: 12px 14px; margin: 0 0 16px; font-size: 0.92rem; line-height: 1.55; }
+.bt-banner p { margin: 0 0 6px; }
+.bt-banner p:last-child { margin-bottom: 0; }
+.bt-banner-full { background: #fff; }
+.linklike { background: none; border: none; padding: 0; color: var(--navy); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
